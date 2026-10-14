@@ -1,0 +1,212 @@
+from datetime import datetime
+
+from flask import Flask
+
+from models import (
+    db, User, Examiner, Student, Course, ExamCenter, ExamDetails,
+    ExamRubric, ExamSlot, Booking, Evaluation, EvaluationDetail,
+)
+
+app = Flask(__name__)
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///exam_booking.db'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+db.init_app(app)
+
+
+# ---------------------------------------------------------------
+# Helper: row pehle se hai to wahi wapas deta hai, nahi hai to banata hai.
+# 'lookup' me wo columns do jo row ko UNIQUE pehchante hain (jaise username).
+# Isi wajah se app.py dobara run karne par duplicate/IntegrityError nahi aata.
+# ---------------------------------------------------------------
+def get_or_create(model, lookup, **extra):
+    obj = model.query.filter_by(**lookup).first()
+    if obj:
+        return obj, False
+    obj = model(**lookup, **extra)
+    db.session.add(obj)
+    db.session.flush()  # taaki obj ki ID turant mil jaye
+    return obj, True
+
+
+def seed_data():
+    try:
+        # ---------- 1. Courses (3) ----------
+        courses = {}
+        for cid, name, code, dept in [
+            ('CRS001', 'Bachelor of Computer Applications', 'BCA', 'Computer Science'),
+            ('CRS002', 'Bachelor of Business Administration', 'BBA', 'Management'),
+            ('CRS003', 'Master of Computer Applications', 'MCA', 'Computer Science'),
+        ]:
+            courses[cid], _ = get_or_create(
+                Course, {'course_id': cid},
+                course_name=name, course_code=code,
+                description=f'{name} program', course_department=dept)
+
+        # ---------- 2. Users: 1 admin + 3 examiners + 10 students ----------
+        get_or_create(User, {'username': 'admin'}, email='admin@example.com', role='admin')
+
+        examiners = {}
+        for uname, name, dept in [
+            ('prof_sharma', 'Dr. Anil Sharma', 'Computer Science'),
+            ('prof_verma', 'Dr. Sunita Verma', 'Computer Science'),
+            ('prof_gupta', 'Dr. Rajesh Gupta', 'Management'),
+        ]:
+            user, _ = get_or_create(User, {'username': uname},
+                                    email=f'{uname}@example.com', role='examiner')
+            examiners[uname], _ = get_or_create(
+                Examiner, {'user_id': user.user_id},
+                name=name, department=dept, contact_number='9800000000')
+
+        students = {}
+        for uname, name, cid in [
+            ('student01', 'Aarav Singh', 'CRS001'),
+            ('student02', 'Riya Sharma', 'CRS001'),
+            ('student03', 'Karan Mehta', 'CRS001'),
+            ('student04', 'Neha Joshi', 'CRS001'),
+            ('student05', 'Rohan Verma', 'CRS001'),
+            ('student06', 'Priya Nair', 'CRS002'),
+            ('student07', 'Aditya Rao', 'CRS002'),
+            ('student08', 'Sneha Patil', 'CRS002'),
+            ('student09', 'Vikram Chauhan', 'CRS003'),
+            ('student10', 'Anjali Mishra', 'CRS003'),
+        ]:
+            user, _ = get_or_create(User, {'username': uname},
+                                    email=f'{uname}@example.com', role='student')
+            students[uname], _ = get_or_create(
+                Student, {'user_id': user.user_id},
+                name=name, course_id=cid, contact_number='9700000000')
+
+        # ---------- 3. Exam centers (2) ----------
+        centers = {}
+        for name, address, cap in [
+            ('Main Campus Exam Hall', 'Main Campus, Jaipur', 60),
+            ('City Annex Lab', 'City Annex, Jaipur', 30),
+        ]:
+            centers[name], _ = get_or_create(
+                ExamCenter, {'center_name': name}, address=address, capacity=cap)
+
+        # ---------- 4. Exams (3) ----------
+        exams = {}
+        for key, cid, name, etype, mode, status, dur, wt, dates in [
+            ('E1', 'CRS001', 'Python Programming Viva', 'Viva', 'offline', 'completed', 20, 30.0,
+             (datetime(2026, 8, 1), datetime(2026, 8, 15), datetime(2026, 8, 16), datetime(2026, 9, 10))),
+            ('E2', 'CRS002', 'Marketing Project Demo', 'Project Demo', 'offline', 'scheduled', 30, 40.0,
+             (datetime(2026, 10, 1), datetime(2026, 10, 20), datetime(2026, 10, 10), datetime(2026, 11, 5))),
+            ('E3', 'CRS003', 'Machine Learning Viva', 'Viva', 'online', 'scheduled', 25, 30.0,
+             (datetime(2026, 10, 1), datetime(2026, 10, 20), datetime(2026, 10, 10), datetime(2026, 11, 8))),
+        ]:
+            exams[key], _ = get_or_create(
+                ExamDetails, {'course_id': cid, 'exam_name': name},
+                exam_type=etype, exam_mode=mode, status=status,
+                duration=dur, max_marks=100, Weighted_marks=wt,
+                slot_created_start=dates[0], slot_created_end=dates[1],
+                slot_booking_start=dates[2], slot_booking_end=dates[3])
+
+        # ---------- 5. Rubrics (9 = har exam ke 3 criteria) ----------
+        rubric_defs = {
+            'E1': [('Concept Clarity', 40, 40.0), ('Practical Knowledge', 40, 40.0), ('Communication', 20, 20.0)],
+            'E2': [('Idea and Research', 40, 40.0), ('Presentation', 30, 30.0), ('Q&A Handling', 30, 30.0)],
+            'E3': [('Algorithm Understanding', 40, 40.0), ('Implementation', 40, 40.0), ('Communication', 20, 20.0)],
+        }
+        rubrics = {}  # (exam_key, criterion_name) -> ExamRubric
+        for ekey, items in rubric_defs.items():
+            for cname, mx, wt in items:
+                rubrics[(ekey, cname)], _ = get_or_create(
+                    ExamRubric, {'exam_id': exams[ekey].exam_id, 'criterion_name': cname},
+                    Maximum_marks=mx, weightage=wt,
+                    description=f'{cname} ({mx} marks)')
+
+        # ---------- 6. Slots (4) ----------
+        slots = {}
+        for key, ekey, examiner, center, start, end, mx, status, link in [
+            ('S1', 'E1', 'prof_sharma', 'Main Campus Exam Hall',
+             datetime(2026, 9, 21, 10, 0), datetime(2026, 9, 21, 12, 0), 3, 'completed', None),
+            ('S2', 'E1', 'prof_verma', 'Main Campus Exam Hall',
+             datetime(2026, 9, 21, 14, 0), datetime(2026, 9, 21, 16, 0), 3, 'completed', None),
+            ('S3', 'E2', 'prof_gupta', 'City Annex Lab',
+             datetime(2026, 11, 10, 10, 0), datetime(2026, 11, 10, 13, 0), 5, 'available', None),
+            ('S4', 'E3', 'prof_sharma', None,   # center None = online slot
+             datetime(2026, 11, 12, 15, 0), datetime(2026, 11, 12, 17, 0), 5, 'available',
+             'https://meet.example.com/ml-viva'),
+        ]:
+            slots[key], _ = get_or_create(
+                ExamSlot,
+                {'exam_id': exams[ekey].exam_id,
+                 'examiner_id': examiners[examiner].examiner_id,
+                 'slot_start_time': start},
+                center_id=centers[center].center_id if center else None,
+                slot_end_time=end, status=status,
+                maximum_students=mx, available_seats=mx,
+                Meeting_link=link)
+
+        # ---------- 7. Bookings (10) ----------
+        bookings = {}
+        for uname, skey, bdate, status in [
+            ('student01', 'S1', datetime(2026, 8, 20), 'completed'),
+            ('student02', 'S1', datetime(2026, 8, 20), 'completed'),
+            ('student03', 'S1', datetime(2026, 8, 21), 'completed'),
+            ('student04', 'S2', datetime(2026, 8, 21), 'completed'),
+            ('student05', 'S2', datetime(2026, 8, 22), 'completed'),
+            ('student06', 'S3', datetime(2026, 10, 12), 'booked'),
+            ('student07', 'S3', datetime(2026, 10, 12), 'booked'),
+            ('student08', 'S3', datetime(2026, 10, 13), 'booked'),
+            ('student09', 'S4', datetime(2026, 10, 13), 'booked'),
+            ('student10', 'S4', datetime(2026, 10, 14), 'booked'),
+        ]:
+            slot = slots[skey]
+            booking, created = get_or_create(
+                Booking,
+                {'student_id': students[uname].student_id, 'exam_id': slot.exam_id},
+                slot_id=slot.slot_id, booking_date=bdate, status=status)
+            bookings[uname] = booking
+            if created:  # seat sirf tab ghatao jab booking nayi bani ho
+                slot.available_seats -= 1
+                if slot.available_seats == 0 and slot.status == 'available':
+                    slot.status = 'full'
+
+        # ---------- 8. Evaluations (5) + evaluation details (15), sirf completed exam E1 ----------
+        marks = {  # student -> (Concept Clarity, Practical Knowledge, Communication)
+            'student01': (35, 34, 17),
+            'student02': (30, 28, 15),
+            'student03': (38, 36, 18),
+            'student04': (25, 27, 12),
+            'student05': (33, 30, 16),
+        }
+        examiner_of_slot = {'S1': 'prof_sharma', 'S2': 'prof_verma'}
+        slot_of_student = {'student01': 'S1', 'student02': 'S1', 'student03': 'S1',
+                           'student04': 'S2', 'student05': 'S2'}
+        criteria = ['Concept Clarity', 'Practical Knowledge', 'Communication']
+
+        for uname, scores in marks.items():
+            examiner = examiners[examiner_of_slot[slot_of_student[uname]]]
+            evaluation, _ = get_or_create(
+                Evaluation, {'booking_id': bookings[uname].booking_id},
+                student_id=students[uname].student_id,
+                examiner_id=examiner.examiner_id,
+                total_marks=float(sum(scores)), remarks='Good attempt',
+                evaluation_date=datetime(2026, 9, 22), status='completed')
+            for cname, score in zip(criteria, scores):
+                get_or_create(
+                    EvaluationDetail,
+                    {'evaluation_id': evaluation.evaluation_id,
+                     'rubric_id': rubrics[('E1', cname)].rubric_id},
+                    marks_obtained=float(score))
+
+        db.session.commit()
+        print('Seed data ready (jo pehle se tha use dobara insert nahi kiya).')
+
+    except Exception:
+        db.session.rollback()  # beech me error aaye to aadha data save nahi hoga
+        raise
+
+
+@app.route('/')
+def index():
+    return 'Exam Slot Booking app chal raha hai'
+
+
+if __name__ == '__main__':
+    with app.app_context():
+        db.create_all()
+        seed_data()
+    app.run(debug=True)
