@@ -7,13 +7,10 @@ from models.model import (
  
  
 def seed_data():
-    # ---------- Check: data pehle se hai to kuch mat karo ----------
     if User.query.first():
         print('Data pehle se hai, seed skip kiya.')
         return
  
-    # Tip: neeche FK (jaise course_id, user_id) haath se nahi likhe.
-    # Relationship se object de diya (jaise course=bca), SQLAlchemy ID khud bhar deta hai.
  
     # ---------- 1. Courses (3) ----------
     bca = Course(course_id='CRS001', course_name='Bachelor of Computer Applications',
@@ -24,11 +21,11 @@ def seed_data():
                  course_code='MCA', course_department='Computer Science')
  
     # ---------- 2. Admin + 3 examiners (user + examiner profile) ----------
-    admin = User(username='admin', email='admin@example.com', role='admin', password='admin123')
+    admin = User(username='admin', email_id='admin@example.com', role='admin', password='admin123')
  
-    user_sharma = User(username='prof_sharma', email='prof_sharma@example.com', role='examiner', password='exam123')
-    user_verma = User(username='prof_verma', email='prof_verma@example.com', role='examiner', password='exam123')
-    user_gupta = User(username='prof_gupta', email='prof_gupta@example.com', role='examiner', password='exam123')
+    user_sharma = User(username='prof_sharma', email_id='prof_sharma@example.com', role='examiner', password='exam123')
+    user_verma = User(username='prof_verma', email_id='prof_verma@example.com', role='examiner', password='exam123')
+    user_gupta = User(username='prof_gupta', email_id='prof_gupta@example.com', role='examiner', password='exam123')
  
     sharma = Examiner(user=user_sharma, name='Dr. Anil Sharma', department='Computer Science')
     verma = Examiner(user=user_verma, name='Dr. Sunita Verma', department='Computer Science')
@@ -50,7 +47,7 @@ def seed_data():
     ]
     students = {}   # username se student dhundne ke liye
     for username, name, course in student_list:
-        user = User(username=username, email=username + '@example.com', role='student', password='student123')
+        user = User(username=username, email_id=username + '@example.com', role='student', password='student123')
         students[username] = Student(user=user, course=course, name=name)
  
     # ---------- 4. Exam centers (2) ----------
