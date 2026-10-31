@@ -10,7 +10,7 @@ class User(db.Model):
     user_id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     email_id = db.Column(db.String(120), unique=True, nullable=False)
-    role = db.Column(db.String(20), nullable=False)
+    role = db.Column(db.String(20), nullable=False, default='student')
     password=db.Column(db.String(20), nullable=False)
 
     examiner = db.relationship('Examiner', back_populates='user', uselist=False)
@@ -30,7 +30,20 @@ class Examiner(db.Model):
     user = db.relationship('User', back_populates='examiner')
     slots = db.relationship('ExamSlot', back_populates='examiner')
     evaluations = db.relationship('Evaluation', back_populates='examiner')
+    assigned_exams = db.relationship('ExamExaminer', back_populates='examiner')
 
+    
+class ExamExaminer(db.Model):
+    __tablename__ = 'exam_examiners'
+
+    id = db.Column(db.Integer, primary_key=True)
+    exam_id = db.Column(db.Integer, db.ForeignKey('exam_details.exam_id'), nullable=False)
+    examiner_id = db.Column(db.Integer, db.ForeignKey('examiners.examiner_id'), nullable=False)
+
+    __table_args__ = (db.UniqueConstraint('exam_id', 'examiner_id', name='uq_exam_examiner'),)
+
+    exam = db.relationship('ExamDetails', back_populates='assigned_examiners')
+    examiner = db.relationship('Examiner', back_populates='assigned_exams')
 
 class Course(db.Model):
     __tablename__ = 'courses'
@@ -82,7 +95,7 @@ class ExamDetails(db.Model):
     exam_name = db.Column(db.String(100), nullable=False)
     exam_type = db.Column(db.String(50), nullable=False)
     exam_mode = db.Column(db.String(50), nullable=False)
-    status = db.Column(db.String(20), nullable=False, default='scheduled')
+    status = db.Column(db.String(20), nullable=False, default='Draft')
     duration = db.Column(db.Integer, nullable=False)
     max_marks = db.Column(db.Integer, nullable=False)
     Weighted_marks = db.Column(db.Float, nullable=False)
@@ -95,6 +108,8 @@ class ExamDetails(db.Model):
     rubrics = db.relationship('ExamRubric', back_populates='exam')
     slots = db.relationship('ExamSlot', back_populates='exam')
     bookings = db.relationship('Booking', back_populates='exam')
+    assigned_examiners = db.relationship('ExamExaminer', back_populates='exam')
+
 
 
 class ExamRubric(db.Model):

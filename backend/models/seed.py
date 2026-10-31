@@ -2,7 +2,7 @@
  
 from models.model import (
     db, User, Examiner, Student, Course, ExamCenter, ExamDetails,
-    ExamRubric, ExamSlot, Booking, Evaluation, EvaluationDetail,
+    ExamRubric, ExamSlot, Booking, Evaluation, EvaluationDetail, ExamExaminer
 )
  
  
@@ -57,17 +57,17 @@ def seed_data():
     # ---------- 5. Exams (3) ----------
     # exam1 purana (completed) hai, exam2 aur exam3 aane wale hain
     exam1 = ExamDetails(course=bca, exam_name='Python Programming Viva', exam_type='Viva',
-                        exam_mode='offline', status='completed', duration=20,
+                        exam_mode='offline', status='Completed', duration=20,
                         max_marks=100, Weighted_marks=30.0,
                         slot_created_start=datetime(2026, 8, 1), slot_created_end=datetime(2026, 8, 15),
                         slot_booking_start=datetime(2026, 8, 16), slot_booking_end=datetime(2026, 9, 10))
     exam2 = ExamDetails(course=bba, exam_name='Marketing Project Demo', exam_type='Project Demo',
-                        exam_mode='offline', status='scheduled', duration=30,
+                        exam_mode='offline', status='Booking Open', duration=30,
                         max_marks=100, Weighted_marks=40.0,
                         slot_created_start=datetime(2026, 10, 1), slot_created_end=datetime(2026, 10, 20),
                         slot_booking_start=datetime(2026, 10, 10), slot_booking_end=datetime(2026, 11, 5))
     exam3 = ExamDetails(course=mca, exam_name='Machine Learning Viva', exam_type='Viva',
-                        exam_mode='online', status='scheduled', duration=25,
+                        exam_mode='online', status='Booking Open', duration=25,
                         max_marks=100, Weighted_marks=30.0,
                         slot_created_start=datetime(2026, 10, 1), slot_created_end=datetime(2026, 10, 20),
                         slot_booking_start=datetime(2026, 10, 10), slot_booking_end=datetime(2026, 11, 8))
@@ -149,7 +149,15 @@ def seed_data():
         evaluations.append(EvaluationDetail(evaluation=evaluation, rubric=concept, marks_obtained=float(m1)))
         evaluations.append(EvaluationDetail(evaluation=evaluation, rubric=practical, marks_obtained=float(m2)))
         evaluations.append(EvaluationDetail(evaluation=evaluation, rubric=communication, marks_obtained=float(m3)))
- 
+
+     # ---------- 10. ExamExaminer (4) ----------
+    assignments = [
+    ExamExaminer(exam=exam1, examiner=sharma),
+    ExamExaminer(exam=exam1, examiner=verma),
+    ExamExaminer(exam=exam2, examiner=gupta),
+    ExamExaminer(exam=exam3, examiner=sharma),
+    ]
+
     # ---------- Sab ek saath save ----------
     try:
         db.session.add(admin)
@@ -162,6 +170,8 @@ def seed_data():
         db.session.add_all(bookings.values())
         db.session.add_all(evaluations)
         db.session.commit()
+        db.session.add_all(assignments)
+
         print('Seed data insert ho gaya.')
     except Exception:
         db.session.rollback()   # error aaye to aadha data save nahi hoga
