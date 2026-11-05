@@ -24,7 +24,7 @@ class Examiner(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.user_id'), unique=True, nullable=False)
     name = db.Column(db.String(100), nullable=False)
     department = db.Column(db.String(100), nullable=False)
-    contact_number = db.Column(db.String(15), nullable=True)
+    contact_number = db.Column(db.String(10), nullable=True)
     status = db.Column(db.String(20), nullable=False, default='active')
 
     user = db.relationship('User', back_populates='examiner')
@@ -66,7 +66,7 @@ class Student(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.user_id'), unique=True, nullable=False)
     name = db.Column(db.String(100), nullable=False)
     course_id = db.Column(db.String(100), db.ForeignKey('courses.course_id'), nullable=False)
-    contact_number = db.Column(db.String(15), nullable=True)
+    contact_number = db.Column(db.String(10), nullable=True)
     status = db.Column(db.String(20), nullable=False, default='active')
 
     user = db.relationship('User', back_populates='student')
@@ -98,7 +98,7 @@ class ExamDetails(db.Model):
     status = db.Column(db.String(20), nullable=False, default='Draft')
     duration = db.Column(db.Integer, nullable=False)
     max_marks = db.Column(db.Integer, nullable=False)
-    Weighted_marks = db.Column(db.Float, nullable=False)
+    weighted_marks = db.Column(db.Float, nullable=False)
     slot_created_start = db.Column(db.DateTime, nullable=False)
     slot_created_end = db.Column(db.DateTime, nullable=False)
     slot_booking_start = db.Column(db.DateTime, nullable=False)
@@ -118,7 +118,7 @@ class ExamRubric(db.Model):
     rubric_id = db.Column(db.Integer, primary_key=True)
     exam_id = db.Column(db.Integer, db.ForeignKey('exam_details.exam_id'), nullable=False)
     criterion_name = db.Column(db.String(255), nullable=False)
-    Maximum_marks = db.Column(db.Integer, nullable=False)
+    maximum_marks = db.Column(db.Integer, nullable=False)
     weightage = db.Column(db.Float, nullable=False)
     description = db.Column(db.String(255), nullable=True)
 

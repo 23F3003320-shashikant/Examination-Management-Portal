@@ -1,17 +1,16 @@
 ﻿from datetime import datetime
- 
+
 from models.model import (
     db, User, Examiner, Student, Course, ExamCenter, ExamDetails,
-    ExamRubric, ExamSlot, Booking, Evaluation, EvaluationDetail, ExamExaminer
+    ExamRubric, ExamSlot, Booking, Evaluation, EvaluationDetail, ExamExaminer,
 )
- 
- 
+
+
 def seed_data():
     if User.query.first():
         print('Data pehle se hai, seed skip kiya.')
         return
- 
- 
+
     # ---------- 1. Courses (3) ----------
     bca = Course(course_id='CRS001', course_name='Bachelor of Computer Applications',
                  course_code='BCA', course_department='Computer Science')
@@ -19,18 +18,18 @@ def seed_data():
                  course_code='BBA', course_department='Management')
     mca = Course(course_id='CRS003', course_name='Master of Computer Applications',
                  course_code='MCA', course_department='Computer Science')
- 
+
     # ---------- 2. Admin + 3 examiners (user + examiner profile) ----------
     admin = User(username='admin', email_id='admin@example.com', role='admin', password='admin123')
- 
+
     user_sharma = User(username='prof_sharma', email_id='prof_sharma@example.com', role='examiner', password='exam123')
     user_verma = User(username='prof_verma', email_id='prof_verma@example.com', role='examiner', password='exam123')
     user_gupta = User(username='prof_gupta', email_id='prof_gupta@example.com', role='examiner', password='exam123')
- 
+
     sharma = Examiner(user=user_sharma, name='Dr. Anil Sharma', department='Computer Science')
     verma = Examiner(user=user_verma, name='Dr. Sunita Verma', department='Computer Science')
     gupta = Examiner(user=user_gupta, name='Dr. Rajesh Gupta', department='Management')
- 
+
     # ---------- 3. 10 students (har ka user + student profile) ----------
     student_list = [
         # username,    naam,             course
@@ -49,29 +48,29 @@ def seed_data():
     for username, name, course in student_list:
         user = User(username=username, email_id=username + '@example.com', role='student', password='student123')
         students[username] = Student(user=user, course=course, name=name)
- 
+
     # ---------- 4. Exam centers (2) ----------
     main_hall = ExamCenter(center_name='Main Campus Exam Hall', address='Main Campus, Jaipur', capacity=60)
     annex_lab = ExamCenter(center_name='City Annex Lab', address='City Annex, Jaipur', capacity=30)
- 
+
     # ---------- 5. Exams (3) ----------
-    # exam1 purana (completed) hai, exam2 aur exam3 aane wale hain
+    # exam1 purana (Completed) hai, exam2 aur exam3 abhi Booking Open hain
     exam1 = ExamDetails(course=bca, exam_name='Python Programming Viva', exam_type='Viva',
                         exam_mode='offline', status='Completed', duration=20,
-                        max_marks=100, Weighted_marks=30.0,
+                        max_marks=100, weighted_marks=30.0,
                         slot_created_start=datetime(2026, 8, 1), slot_created_end=datetime(2026, 8, 15),
                         slot_booking_start=datetime(2026, 8, 16), slot_booking_end=datetime(2026, 9, 10))
     exam2 = ExamDetails(course=bba, exam_name='Marketing Project Demo', exam_type='Project Demo',
                         exam_mode='offline', status='Booking Open', duration=30,
-                        max_marks=100, Weighted_marks=40.0,
+                        max_marks=100, weighted_marks=40.0,
                         slot_created_start=datetime(2026, 10, 1), slot_created_end=datetime(2026, 10, 20),
                         slot_booking_start=datetime(2026, 10, 10), slot_booking_end=datetime(2026, 11, 5))
     exam3 = ExamDetails(course=mca, exam_name='Machine Learning Viva', exam_type='Viva',
                         exam_mode='online', status='Booking Open', duration=25,
-                        max_marks=100, Weighted_marks=30.0,
+                        max_marks=100, weighted_marks=30.0,
                         slot_created_start=datetime(2026, 10, 1), slot_created_end=datetime(2026, 10, 20),
                         slot_booking_start=datetime(2026, 10, 10), slot_booking_end=datetime(2026, 11, 8))
- 
+
     # ---------- 6. Rubrics (har exam ke 3 criteria = 9) ----------
     # (exam, criterion, maximum_marks, weightage)
     rubric_list = [
@@ -87,12 +86,22 @@ def seed_data():
     ]
     rubrics = []
     for exam, criterion, max_marks, weight in rubric_list:
+        # model me column ka naam ab maximum_marks (small m) hai
         rubrics.append(ExamRubric(exam=exam, criterion_name=criterion,
-                                  Maximum_marks=max_marks, weightage=weight))
+                                  maximum_marks=max_marks, weightage=weight))
     # exam1 ke 3 rubrics alag se chahiye (evaluation me kaam aayenge)
     concept, practical, communication = rubrics[0], rubrics[1], rubrics[2]
- 
-    # ---------- 7. Slots (4) ----------
+
+    # ---------- 7. Exam-Examiner assignments (4) ----------
+    # kaunsa examiner kaunse exam ko handle karega
+    assignments = [
+        ExamExaminer(exam=exam1, examiner=sharma),
+        ExamExaminer(exam=exam1, examiner=verma),
+        ExamExaminer(exam=exam2, examiner=gupta),
+        ExamExaminer(exam=exam3, examiner=sharma),
+    ]
+
+    # ---------- 8. Slots (4) ----------
     # available_seats = maximum_students - jitni bookings (neeche bookings se match hai)
     slot1 = ExamSlot(exam=exam1, examiner=sharma, center=main_hall,
                      slot_start_time=datetime(2026, 9, 21, 10, 0), slot_end_time=datetime(2026, 9, 21, 12, 0),
@@ -107,8 +116,8 @@ def seed_data():
                      slot_start_time=datetime(2026, 11, 12, 15, 0), slot_end_time=datetime(2026, 11, 12, 17, 0),
                      maximum_students=5, available_seats=3, status='available',   # 2 booking
                      Meeting_link='https://meet.example.com/ml-viva')
- 
-    # ---------- 8. Bookings (10) ----------
+
+    # ---------- 9. Bookings (10) ----------
     # (student, slot, booking_date, status)
     booking_list = [
         ('student01', slot1, datetime(2026, 8, 20), 'completed'),
@@ -127,8 +136,8 @@ def seed_data():
         # exam bhi slot se hi liya (slot.exam) taaki dono match rahein
         bookings[username] = Booking(student=students[username], slot=slot, exam=slot.exam,
                                      booking_date=booking_date, status=status)
- 
-    # ---------- 9. Evaluations + marks (sirf completed exam1 ke 5 students) ----------
+
+    # ---------- 10. Evaluations + marks (sirf completed exam1 ke 5 students) ----------
     marks = {
         # student:     (Concept, Practical, Communication)
         'student01': (35, 34, 17),
@@ -150,14 +159,6 @@ def seed_data():
         evaluations.append(EvaluationDetail(evaluation=evaluation, rubric=practical, marks_obtained=float(m2)))
         evaluations.append(EvaluationDetail(evaluation=evaluation, rubric=communication, marks_obtained=float(m3)))
 
-     # ---------- 10. ExamExaminer (4) ----------
-    assignments = [
-    ExamExaminer(exam=exam1, examiner=sharma),
-    ExamExaminer(exam=exam1, examiner=verma),
-    ExamExaminer(exam=exam2, examiner=gupta),
-    ExamExaminer(exam=exam3, examiner=sharma),
-    ]
-
     # ---------- Sab ek saath save ----------
     try:
         db.session.add(admin)
@@ -166,12 +167,11 @@ def seed_data():
         db.session.add_all([bca, bba, mca, main_hall, annex_lab])
         db.session.add_all([exam1, exam2, exam3])
         db.session.add_all(rubrics)
+        db.session.add_all(assignments)
         db.session.add_all([slot1, slot2, slot3, slot4])
         db.session.add_all(bookings.values())
         db.session.add_all(evaluations)
         db.session.commit()
-        db.session.add_all(assignments)
-
         print('Seed data insert ho gaya.')
     except Exception:
         db.session.rollback()   # error aaye to aadha data save nahi hoga
