@@ -1,15 +1,15 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 import math
 from models.model import (
     db, User, Examiner, Student, Course, ExamCenter, ExamDetails,
     ExamRubric, ExamSlot, Booking, Evaluation, EvaluationDetail, ExamExaminer
 )
-
 from models.seed import seed_data
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 
 
 from flask_jwt_extended import (
@@ -26,7 +26,7 @@ db.init_app(app)
 jwt = JWTManager(app)
 CORS(app)
 
-#------------------------------------------definr function-------------------------------
+#------------------------------------------DEFINE FUNCTION-------------------------------
 def make_token(user):
     role = user.role.lower()
     return create_access_token(
@@ -44,7 +44,7 @@ def current_identity():
 def current_student():
     email_id, role = current_identity()
     if role != 'student':
-        return jsonify({'message':'only student access'}), 403
+        return None, (jsonify({'message':'only student access'}), 403)
     user = User.query.filter_by(email_id=email_id).first()
     student = user.student if user else None
     if not student:
@@ -57,7 +57,7 @@ def current_student():
 def current_examiner():
     email_id, role = current_identity()
     if role != 'examiner':
-        return jsonify({'message':'only examiner access'}), 403
+        return None, (jsonify({'message':'only examiner access'}), 403)
     user = User.query.filter_by(email_id=email_id).first()
     examiner= user.examiner if user else None
     if not examiner:
@@ -94,8 +94,8 @@ def parse_marks(exam, marks_list):
             return None, None, f'rubric {rubric_id} does not belong to this exam'
         if rubric_id in seen:
             return None, None, f'rubric {rubric_id} is repeated'
-        if not math.isfinite(marks_obtained) or marks_obtained < 0:
-            return None, None, 'remarks must be 255 characters or less'
+        if not math.isfinite(marks_obtained) or marks_obtained < 0 or marks_obtained > rubric.maximum_marks:
+            return None, None, f'marks for {rubric.criterion_name} must be between 0 and {rubric.maximum_marks}'
 
         item_remarks = (item.get('remarks') or '').strip()
         if len(item_remarks) > 255:
@@ -112,7 +112,7 @@ def parse_marks(exam, marks_list):
     return items, round(total, 2), None
 
 
-# ---------------------------------------------- AUTH ----------------------------------------------
+# ---------------------------------------------- AUTHENTICATION ----------------------------------------------
 
 @app.route('/', methods=["GET"])
 def home():
@@ -147,7 +147,12 @@ def register():
         return jsonify({'message': 'course not found'}), 404
     if course.status != 'active':
         return jsonify({'message': 'course is not active'}), 400
-
+    
+    if contact_number is not None:
+        contact_number = str(contact_number).strip()
+        if len(contact_number) != 10:      
+            return jsonify({'message': 'contact_number must be 10 characters'}), 400
+    
     try:
         user = User(username=username, email_id=email_id, password=password, role='student')
         student = Student(user=user, name=name, course_id=course_id, contact_number=contact_number)
@@ -258,8 +263,13 @@ def profile():
 
     if name:
         p.name = name
+
     if contact_number:
+        contact_number = str(contact_number).strip()
         p.contact_number = contact_number
+        if len(contact_number) != 10:      
+            return jsonify({'message': 'contact_number must be 10 characters'}), 400
+
     if password:
         user.password = password
 
@@ -292,7 +302,8 @@ def admin_dashboard():
     return jsonify(data), 200
 
 
-# ----- Courses -----
+# ---------------------------------------------- ADMIN: COURSES ----------------------------------------------
+
 
 @app.route('/admin/courses', methods=['GET'])
 @jwt_required()
@@ -473,7 +484,7 @@ def delete_course(course_id):
     return jsonify({'message': 'course deleted successfully'}), 200
 
 
-# ----- Exams -----
+# ---------------------------------------------- ADMIN: EXAMS ----------------------------------------------
 
 @app.route('/admin/exams', methods=['GET'])
 @jwt_required()
@@ -793,7 +804,7 @@ def delete_exam(exam_id):
         return jsonify({'message': 'exam not found'}), 404
 
     if exam.slots or exam.bookings:
-        return jsonify({'message':'exam has slots or booking, it cannot be deleted'}), 409
+        return jsonify({'message':'exam has slots or bookings, it cannot be deleted'}), 409
     
     try:
         for r in exam.rubrics:
@@ -810,11 +821,11 @@ def delete_exam(exam_id):
         print(e)
         return jsonify({'message':'exam could not be deleted'}), 500
 
-    return jsonify({'message':'exam deleted sucessfully'}), 200
+    return jsonify({'message':'exam deleted successfully'}), 200
 
 
 
-#---------------rubrics-----------------
+# ---------------------------------------------- ADMIN: RUBRICS ----------------------------------------------
 
 @app.route('/admin/exams/<int:exam_id>/rubrics', methods=['POST'])
 @jwt_required()
@@ -1002,7 +1013,7 @@ def delete_rubrics(rubric_id):
     
     return jsonify({'message':'rubric deleted successfully'}), 200
     
-#----------------------------- EXAMINER ----------------------------------------------
+# ---------------------------------------------- ADMIN: EXAMINER ----------------------------------------------
 
 @app.route('/admin/examiners', methods=['POST'])
 @jwt_required()
@@ -1018,7 +1029,7 @@ def create_examiner():
     email_id = (data.get('email_id') or '').strip().lower()
     password = data.get('password') or ''
     department = (data.get('department') or '').strip()
-    contact_number = data.get('contact_number')     # optional (model me nullable hai)
+    contact_number = data.get('contact_number')
 
     if not all([name, username, email_id, password, department]):
         return jsonify({'message': 'name, username, email_id, password and department are required'}), 400
@@ -1028,7 +1039,7 @@ def create_examiner():
 
     if contact_number is not None:
         contact_number = str(contact_number).strip()
-        if len(contact_number) > 10:      
+        if len(contact_number) != 10:      
             return jsonify({'message': 'contact_number must be 10 characters'}), 400
 
     if User.query.filter_by(email_id=email_id).first():
@@ -1037,11 +1048,10 @@ def create_examiner():
     if User.query.filter_by(username=username).first():
         return jsonify({'message': 'username already taken'}), 409
     try:
-        # role hamesha backend se 'examiner' set hota hai, client se kabhi nahi liya jata
         user = User(username=username, email_id=email_id, password=password, role='examiner')
         examiner = Examiner(user=user, name=name, department=department, contact_number=contact_number)
 
-        db.session.add(examiner)      # user bhi saath me save ho jata hai
+        db.session.add(examiner)
         db.session.commit()
     except Exception:
         db.session.rollback()
@@ -1143,9 +1153,6 @@ def update_examiner(examiner_id):
         return jsonify({'message': 'examiner not found'}), 404
 
     data = request.get_json(silent=True) or {}
-
-    # jo field aayi wahi badlegi, baaki purani rahegi (email aur username yahan se nahi badalte,
-    # kyunki token me email identity hai)
     name = (data.get('name') or examiner.name).strip()
     department = (data.get('department') or examiner.department).strip()
     contact_number = data.get('contact_number', examiner.contact_number)
@@ -1156,8 +1163,8 @@ def update_examiner(examiner_id):
 
     if contact_number is not None:
         contact_number = str(contact_number).strip()
-        if len(contact_number) > 15:
-            return jsonify({'message': 'contact_number must be 15 characters or less'}), 400
+        if len(contact_number) != 10:
+            return jsonify({'message': 'contact_number must be 10 characters'}), 400
 
     examiner.name = name
     examiner.department = department
@@ -1178,8 +1185,8 @@ def update_examiner(examiner_id):
 
     return jsonify({'message': message}), 200
 
+# ---------------------------------------------- ASSIGN EXAMINER TO EXAM ----------------------------------------------
 
-# -------- ASSIGN EXAMINER TO EXAM -------------
 @app.route('/admin/exams/<int:exam_id>/examiners', methods=['POST'])
 @jwt_required()
 def assign_examiner(exam_id):
@@ -1264,6 +1271,8 @@ def examiner_dashboard():
         'pending_evaluations': sum(1 for slot in examiner.slots for booking in slot.bookings if booking.status == 'booked' and booking.evaluation is None)
     }), 200
 
+# ---------------------------------------------- EXAMINER: EXAMS ----------------------------------------------
+
 @app.route('/examiner/exams', methods=['GET'])
 @jwt_required()
 def examiner_exams():
@@ -1290,7 +1299,10 @@ def examiner_exams():
         })
 
     return jsonify({'total_exams': len(exams), 'exams': exams}), 200
-    
+
+
+# ---------------------------------------------- EXAMINER:RUBRICS ----------------------------------------------
+
 
 @app.route('/examiner/exams/<int:exam_id>/rubrics', methods=['GET'])
 @jwt_required()
@@ -1302,9 +1314,8 @@ def examiner_exam_rubrics(exam_id):
     exam = ExamDetails.query.get(exam_id)
     if not exam:
         return jsonify({'message': 'exam not found'}), 404
-
     if not any(link.exam_id == exam_id for link in examiner.assigned_exams):
-        return jsonify({'message': 'exam is not assigned to this examiner'}, 403)
+        return jsonify({'message': 'exam is not assigned to this examiner'}), 403
 
     rubrics = [{
         'rubric_id': r.rubric_id,
@@ -1326,6 +1337,8 @@ def examiner_exam_rubrics(exam_id):
         'rubrics': rubrics
     }), 200
 
+# ---------------------------------------------- EXAMINER: SLOTS ----------------------------------------------
+
 
 @app.route('/examiner/slots', methods=['POST'])
 @jwt_required()
@@ -1339,7 +1352,7 @@ def examiner_create_slot():
     slot_start_time = data.get('slot_start_time')
     slot_end_time = data.get('slot_end_time')
     maximum_students = data.get('maximum_students')
-    center_id = data.get('center_id')
+    center_id = data.get('center_id') or None
     meeting_link = data.get('meeting_link')
 
     if not all([exam_id, slot_start_time, slot_end_time, maximum_students]):
@@ -1386,7 +1399,7 @@ def examiner_create_slot():
     other_slots = ExamSlot.query.filter_by(examiner_id=examiner.examiner_id).filter(ExamSlot.status != 'cancelled').all()
     for slot in other_slots:
         if slot.slot_start_time < slot_end_time and slot.slot_end_time > slot_start_time:
-            return jsonify({'message': f'slot overlaps with existing slot {slot.slot_id}'}), 400
+            return jsonify({'message': f'slot overlaps with existing slot {slot.slot_id}'}), 409
 
     exam_slot = ExamSlot(
         exam_id=exam_id,
@@ -1458,12 +1471,12 @@ def examiner_update_slot(slot_id):
     
     slot = ExamSlot.query.get(slot_id)
     if not slot:
-        return jsonify({'message': 'exam status must be Slot Creation to update slot'}), 409
+        return jsonify({'message': 'slot not found'}), 404
     if slot.examiner_id != examiner.examiner_id:
         return jsonify({'message': 'slot does not belong to this examiner'}), 403
     
     if slot.exam.status != 'Slot Creation':
-        return jsonify({'message':'slot not found'}), 404  
+        return jsonify({'message':'exam status must be Slot Creation to update slot'}), 409  
     if slot.status in ('completed', 'cancelled'):
         return jsonify({'message': f'a {slot.status} slot cannot be updated'}), 409
     
@@ -1605,7 +1618,7 @@ def examiner_slot_students(slot_id):
         'students': students
     }), 200
  
- # ----- NEW: examiner evaluation routes -----
+# ---------------------------------------------- EXAMINER: EVALUATION (BOOKING) ----------------------------------------------
 @app.route('/examiner/bookings/<int:booking_id>/evaluate', methods=['POST'])
 @jwt_required()
 def examiner_evaluate_booking(booking_id):
@@ -1754,7 +1767,8 @@ def examiner_complete_slot(slot_id):
 
     return jsonify({'message': 'slot marked as completed'}), 200
 
- #--------------------------------------- STUDENT --------------------------------------------------
+ #--------------------------------------- STUDENT: EXAMS --------------------------------------------------
+
 @app.route('/student/exams', methods=['GET'])
 @jwt_required()
 def student_exams():
@@ -1817,7 +1831,7 @@ def get_student_exam(exam_id):
                                        ExamDetails.course_id==student.course.course_id,
                                        ExamDetails.status!='Draft').first()
     if not exam:
-        return jsonify({'message':'exam could not found'}), 404
+        return jsonify({'message':'exam not found'}), 404
     
     rubrics=[{ 'criterion_name':r.criterion_name,
               'maximum_marks':r.maximum_marks,
@@ -1842,7 +1856,9 @@ def get_student_exam(exam_id):
                     'already_booked':already_booked
                     }), 200
     
-    
+# ---------------------------------------------- STUDENT: EXAMS ----------------------------------------------
+
+
 @app.route('/student/exams/<int:exam_id>/slots', methods=['GET'])
 @jwt_required()
 def get_student_slots(exam_id):
@@ -1854,7 +1870,7 @@ def get_student_slots(exam_id):
                                     ExamDetails.course_id==student.course.course_id,
                                    ExamDetails.status!='Draft').first()
     if not exam:
-        return jsonify({'message':'exam could not found'}), 404
+        return jsonify({'message':'exam not found'}), 404
 
     slots = ExamSlot.query.filter(ExamSlot.exam_id == exam_id,
                                ExamSlot.status == 'available',
@@ -1871,8 +1887,8 @@ def get_student_slots(exam_id):
 
     return jsonify({'exam_id':exam.exam_id, 'exam_status':exam.status, 'total_slots':len(data), 'slots': data}), 200
 
+# ---------------------------------------------- STUDENT: BOOKING ----------------------------------------------
 
-#---------------------BOOKING-----------------------
 @app.route('/student/bookings', methods=['POST'])
 @jwt_required()
 def create_booking():
@@ -1891,7 +1907,7 @@ def create_booking():
     slot=ExamSlot.query.get(slot_id)
     
     if not slot:
-        return jsonify({'message': 'slot could not found'}), 404
+        return jsonify({'message': 'slot not found'}), 404
 
     exam = slot.exam
 
@@ -2049,6 +2065,8 @@ def get_student_booking(booking_id):
         'center': slot.center.center_name if slot.center else None
     }), 200
 
+# ---------------------------------------------- STUDENT: RESULTS ----------------------------------------------
+
 @app.route('/student/results', methods=['GET'])
 @jwt_required()
 def get_student_results():
@@ -2103,6 +2121,8 @@ def get_student_result_detail(booking_id):
         } for d in evaluation.details]
     }), 200
 
+# ---------------------------------------------- STUDENT: DASHBOARD ----------------------------------------------
+
 
 @app.route('/student/dashboard', methods=['GET'])
 @jwt_required()
@@ -2135,6 +2155,8 @@ def student_dashboard():
         'published_results': published
     }), 200
 
+
+# ---------------------------------------------- ADMIN: STUDENTS ----------------------------------------------
 
 
 @app.route('/admin/students', methods=['GET'])
@@ -2175,8 +2197,6 @@ def admin_get_students():
         } for s in students]
     }), 200
 
-
-# ---------------------------------------------- ADMIN: STUDENTS ----------------------------------------------
 
 @app.route('/admin/students/<int:student_id>', methods=['GET'])
 @jwt_required()
@@ -2589,3 +2609,14 @@ if __name__ == '__main__':
         db.create_all()
         seed_data()
     app.run(debug=True)
+
+
+
+
+# ---------------------------------------------- AAGE KE KAAM ----------------------------------------------
+# Redis caching (exam list, slot schedule, rubrics) + cache expiry
+# Celery jobs: daily reminder, monthly report, student CSV export
+# Password hashing: register, login, profile, seed.py, examiner create me EK SAATH (aur User.password ka size badhao)
+# JWT secret environment variable me, token expiry
+# role_required decorator (optional refactor: har route ka role check ek jagah)
+# app.py bahut bada ho jaye to Flask Blueprints me tod do
