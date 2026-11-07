@@ -198,6 +198,21 @@ def login():
     }), 200
 
 
+@app.route('/courses', methods=['GET'])
+def public_courses():
+    courses = Course.query.filter_by(status='active').order_by(Course.course_name).all()
+ 
+    return jsonify({
+        'total_courses': len(courses),
+        'courses': [{
+            'course_id': c.course_id,
+            'course_code': c.course_code,
+            'course_name': c.course_name,
+            'course_department': c.course_department
+        } for c in courses]
+    }), 200
+
+
 @app.route('/me', methods=['GET'])
 @jwt_required()
 def me():
@@ -266,9 +281,9 @@ def profile():
 
     if contact_number:
         contact_number = str(contact_number).strip()
-        p.contact_number = contact_number
-        if len(contact_number) != 10:      
+        if len(contact_number) != 10:   
             return jsonify({'message': 'contact_number must be 10 characters'}), 400
+        p.contact_number = contact_number
 
     if password:
         user.password = password
@@ -1029,7 +1044,7 @@ def create_examiner():
     email_id = (data.get('email_id') or '').strip().lower()
     password = data.get('password') or ''
     department = (data.get('department') or '').strip()
-    contact_number = data.get('contact_number')
+    contact_number = data.get('contact_number') or None
 
     if not all([name, username, email_id, password, department]):
         return jsonify({'message': 'name, username, email_id, password and department are required'}), 400
@@ -1617,7 +1632,56 @@ def examiner_slot_students(slot_id):
         'total_students': len(students),
         'students': students
     }), 200
+
+
+@app.route('/examiner/bookings', methods=['GET'])
+@jwt_required()
+def examiner_get_bookings():
+    examiner, error = current_examiner()
+    if error:
+        return error
  
+    status_filter = request.args.get('status', '').strip()
+    exam_id = request.args.get('exam_id', '').strip()
+ 
+    if status_filter and status_filter not in ('booked', 'completed', 'cancelled'):
+        return jsonify({'message': 'status must be booked, completed or cancelled'}), 400
+    if exam_id and not exam_id.isdigit():
+        return jsonify({'message': 'exam_id must be a number'}), 400
+ 
+    query = (Booking.query
+             .join(ExamSlot, Booking.slot_id == ExamSlot.slot_id)
+             .filter(ExamSlot.examiner_id == examiner.examiner_id))
+ 
+    if status_filter:
+        query = query.filter(Booking.status == status_filter)
+    else:
+        query = query.filter(Booking.status != 'cancelled')
+    if exam_id:
+        query = query.filter(Booking.exam_id == int(exam_id))
+ 
+    bookings = query.order_by(ExamSlot.slot_start_time).all()
+ 
+    return jsonify({
+        'total_bookings': len(bookings),
+        'bookings': [{
+            'booking_id': b.booking_id,
+            'slot_id': b.slot_id,
+            'student_id': b.student_id,
+            'student_name': b.student.name,
+            'exam_id': b.exam_id,
+            'exam_name': b.exam.exam_name,
+            'exam_status': b.exam.status,
+            'slot_start_time': b.slot.slot_start_time.isoformat(),
+            'slot_end_time': b.slot.slot_end_time.isoformat(),
+            'booking_status': b.status,
+            'evaluated': b.evaluation is not None,
+            'evaluation_id': b.evaluation.evaluation_id if b.evaluation else None,
+            'evaluation_status': b.evaluation.status if b.evaluation else None,
+            'can_evaluate': b.status == 'booked' and b.exam.status == 'Closed' and b.evaluation is None
+        } for b in bookings]
+    }), 200
+
 # ---------------------------------------------- EXAMINER: EVALUATION (BOOKING) ----------------------------------------------
 @app.route('/examiner/bookings/<int:booking_id>/evaluate', methods=['POST'])
 @jwt_required()
@@ -1886,6 +1950,52 @@ def get_student_slots(exam_id):
             } for slot in slots]
 
     return jsonify({'exam_id':exam.exam_id, 'exam_status':exam.status, 'total_slots':len(data), 'slots': data}), 200
+
+
+@app.route('/student/slots', methods=['GET'])
+@jwt_required()
+def get_student_all_slots():
+    student, error = current_student()
+    if error:
+        return error
+ 
+    exam_id = request.args.get('exam_id', '').strip()
+    if exam_id and not exam_id.isdigit():
+        return jsonify({'message': 'exam_id must be a number'}), 400
+ 
+    query = (ExamSlot.query
+             .join(ExamDetails, ExamSlot.exam_id == ExamDetails.exam_id)
+             .filter(ExamDetails.course_id == student.course_id,
+                     ExamDetails.status == 'Booking Open',
+                     ExamSlot.status == 'available',
+                     ExamSlot.available_seats > 0))
+    if exam_id:
+        query = query.filter(ExamSlot.exam_id == int(exam_id))
+ 
+    slots = query.order_by(ExamSlot.slot_start_time).all()
+ 
+    booked_exam_ids = {b.exam_id for b in student.bookings if b.status in ('booked', 'completed')}
+ 
+    return jsonify({
+        'total_slots': len(slots),
+        'slots': [{
+            'slot_id': s.slot_id,
+            'exam_id': s.exam_id,
+            'exam_name': s.exam.exam_name,
+            'exam_type': s.exam.exam_type,
+            'exam_mode': s.exam.exam_mode,
+            'examiner_name': s.examiner.name,
+            'slot_start_time': s.slot_start_time.isoformat(),
+            'slot_end_time': s.slot_end_time.isoformat(),
+            'maximum_students': s.maximum_students,
+            'available_seats': s.available_seats,
+            'status': s.status,
+            'meeting_link': s.Meeting_link,
+            'center': s.center.center_name if s.center else None,
+            'already_booked': s.exam_id in booked_exam_ids
+        } for s in slots]
+    }), 200
+
 
 # ---------------------------------------------- STUDENT: BOOKING ----------------------------------------------
 

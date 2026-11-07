@@ -39,3 +39,8 @@ __screenshots__/
 *.timestamp-*-*.mjs
 
 *instance*.js
+
+*instance/*
+*__pycache__/*
+*node_modules/*
+*venv/*

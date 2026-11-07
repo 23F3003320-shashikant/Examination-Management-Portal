@@ -1,0 +1,24 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Flask instance folder
+instance/
+
+# Node dependencies
+node_modules/
+
+# Vue / Vite build files
+dist/
+dist-ssr/
+
+# Logs
+*.log
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
