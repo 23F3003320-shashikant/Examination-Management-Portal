@@ -1,10 +1,5 @@
-
-<script setup>
-import LoginPage from '@/components/LoginPage.vue'
-</script>
-
 <template>
   <main>
-    <LoginPage/>
+    <h1>Home Page</h1>
   </main>
 </template>

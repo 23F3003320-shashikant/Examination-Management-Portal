@@ -1,0 +1,86 @@
+<template>
+    <div class="table-container">
+
+        <table class="data-table">
+
+            <!-- Table Header -->
+            <thead>
+                <tr>
+                    <th v-for="column in columns" :key="column">
+                        {{ column }}
+                    </th>
+                </tr>
+            </thead>
+
+            <!-- Table Body -->
+            <tbody>
+                <tr v-for="(row, index) in rows" :key="index">
+
+                    <td v-for="column in columns" :key="column">
+                        {{ row[column] }}
+                    </td>
+
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+</template>
+
+<script setup>
+defineProps({
+    columns: {
+        type: Array,
+        required: true
+    },
+    rows: {
+        type:Array,
+        required: true
+    }
+})
+</script>
+
+<style scoped>
+
+/* Table Container */
+.table-container {
+    width: 100%;
+    overflow-x: auto;
+}
+
+/* Main Table */
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: white;
+}
+
+/* Table Header and Data Cells */
+.data-table th,
+.data-table td {
+    padding: 14px 16px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+/* Table Header */
+.data-table th {
+    background-color: #f8fafc;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Table Data */
+.data-table td {
+    color: #334155;
+    font-size: 13px;
+}
+
+/* Row Hover */
+.data-table tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+</style>

@@ -1,0 +1,52 @@
+
+.auth-left {
+    width: 40%;
+    background-color: #dbeafe;
+    color: #172554;
+    padding: 50px 35px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.auth-left h1 {
+    font-size: 30px;
+    margin-bottom: 15px;
+}
+
+.auth-left p {
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+.auth-right {
+    width: 60%;
+    padding: 40px 50px;
+}
+
+.auth-right h1 {
+    color: #1e3a8a;
+    font-size: 27px;
+    margin-bottom: 10px;
+}
+
+.auth-right > p {
+    color: #64748b;
+    margin-bottom: 25px;
+}
+
+.auth-right form {
+    width: 100%;
+}
+
+.auth-right .form-group input {
+    width: 100%;
+}
+
+@media (max-width: 700px) {
+    .auth-left,
+    .auth-right {
+        width: 100%;
+        padding: 30px;
+    }
+}
