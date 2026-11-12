@@ -1,3 +1,4 @@
+
 <template>
     <aside class="sidebar">
 
@@ -12,10 +13,18 @@
 
             <RouterLink
                 v-for="item in menuItems"
-                :key="item.name"
-                :to="item.path"
+                v-bind:key="item.name"
+                v-bind:to="item.path"
+                v-slot="{ isActive }"
+                custom
             >
-                {{ item.name }}
+                <RouterLink
+                    v-bind:to="item.path"
+                    v-bind:class="{ 'active-link': isActive }"
+                >
+                    {{ item.name }}
+                </RouterLink>
+
             </RouterLink>
 
         </nav>
@@ -30,14 +39,12 @@
 </template>
 
 <script setup>
-
-const { menuItems } = defineProps({
+defineProps({
     menuItems: {
         type: Array,
         required: true
     }
 })
-
 </script>
 
 <style scoped>
@@ -52,6 +59,7 @@ const { menuItems } = defineProps({
     flex-direction: column;
 
     padding: 24px 16px;
+    flex-shrink: 0;
 }
 
 /* EMP Branding */
@@ -93,7 +101,7 @@ const { menuItems } = defineProps({
 }
 
 /* Active Navigation Link */
-.sidebar-nav a.router-link-active {
+.sidebar-nav a.active-link {
     background-color: #2563eb;
     color: white;
 }
@@ -104,5 +112,31 @@ const { menuItems } = defineProps({
     color: #94a3b8;
     font-size: 13px;
 }
-</style>
 
+/* Responsive Design */
+/* Responsive Design */
+@media (max-width: 768px) {
+
+    .sidebar {
+        width: 100%;
+        min-height: auto;
+        box-sizing: border-box;
+        padding: 16px;
+    }
+
+    .sidebar-brand {
+        margin-bottom: 20px;
+    }
+
+    .sidebar-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .sidebar-footer {
+        display: none;
+    }
+
+}
+
+</style>

@@ -1,3 +1,4 @@
+
 <template>
     <header class="topbar">
 
@@ -7,16 +8,19 @@
             <p>Here is your dashboard overview.</p>
         </div>
 
-        <!-- Student Information -->
+        <!-- User Information -->
         <div class="topbar-user">
 
             <div class="user-info">
-                <h3>{{ props.userName }}</h3>
-                <p>{{ props.userId }}</p>
+                <h3>{{ userName }}</h3>
+                <p>{{ userId }}</p>
             </div>
 
             <!-- Logout Button -->
-            <button class="logout-btn" @click="handleLogout">
+            <button
+                class="logout-btn"
+                v-on:click="handleLogout"
+            >
                 Logout
             </button>
 
@@ -26,22 +30,22 @@
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router';
+import { useRouter } from 'vue-router'
 
-const props = defineProps({
+defineProps({
     userName: {
         type: String,
         required: true
     },
     userId: {
-        type:String,
+        type: String,
         required: true
     }
 })
 
 const router = useRouter()
 
-const handleLogout = () =>{
+const handleLogout = () => {
     localStorage.removeItem('token')
     localStorage.removeItem('role')
 
@@ -49,13 +53,13 @@ const handleLogout = () =>{
 }
 </script>
 
-
 <style scoped>
 /* Main Topbar */
 .topbar {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 20px;
 
     background-color: white;
     padding: 18px 30px;
@@ -74,7 +78,7 @@ const handleLogout = () =>{
     color: #64748b;
 }
 
-/* Student Information */
+/* User Information */
 .topbar-user {
     display: flex;
     align-items: center;
@@ -95,10 +99,8 @@ const handleLogout = () =>{
 .logout-btn {
     background-color: #2563eb;
     color: white;
-
     border: none;
     border-radius: 8px;
-
     padding: 10px 18px;
     cursor: pointer;
     transition: 0.3s;
@@ -106,5 +108,18 @@ const handleLogout = () =>{
 
 .logout-btn:hover {
     background-color: #1e40af;
+}
+
+/* Responsive Design */
+@media (max-width: 600px) {
+    .topbar {
+        flex-wrap: wrap;
+        padding: 16px;
+    }
+
+    .topbar-user {
+        width: 100%;
+        justify-content: space-between;
+    }
 }
 </style>

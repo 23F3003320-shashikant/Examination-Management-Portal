@@ -16,8 +16,17 @@
             <tbody>
                 <tr v-for="(row, index) in rows" :key="index">
 
-                    <td v-for="column in columns" :key="column">
-                        {{ row[column] }}
+                   <td v-for="column in columns" v-bind:key="column">
+
+                        <StatusBadge
+                            v-if="column === 'Status' || column === 'Booking Status'"
+                            v-bind:status="row[column]"
+                        />
+
+                        <span v-else>
+                            {{ row[column] }}
+                        </span>
+
                     </td>
 
                 </tr>
@@ -29,6 +38,8 @@
 </template>
 
 <script setup>
+import StatusBadge from './StatusBadge.vue'
+
 defineProps({
     columns: {
         type: Array,
@@ -52,10 +63,10 @@ defineProps({
 /* Main Table */
 .data-table {
     width: 100%;
+    min-width: 500px;
     border-collapse: collapse;
     background-color: white;
 }
-
 /* Table Header and Data Cells */
 .data-table th,
 .data-table td {

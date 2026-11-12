@@ -21,19 +21,24 @@ const router = createRouter({
     },
     {
       path: '/admin/dashboard',
-      name: 'admin_dashborad',
+      name: 'admin-dashboard',
       component: () => import('../views/AdminDashboard.vue')
     },
     {
       path: '/student/dashboard',
-      name: 'student_dashboard',
+      name: 'student-dashboard',
       component: ()  => import('../views/StudentDashboard.vue')
     },
     {
       path: '/examiner/dashboard',
-      name: 'examiner_dashboard',
+      name: 'examiner-dashboard',
       component: () => import('../views/ExaminerDashboard.vue')
     },
+    {
+      path: '/admin/students',
+      name: 'admin-student',
+      component: () => import('../views/AdminStudents.vue')
+    }
   ],
 })
 

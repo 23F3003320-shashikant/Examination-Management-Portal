@@ -60,4 +60,9 @@ defineProps({
     color: #64748b;
 }
 
+@media (max-width: 768px) {
+    .summary-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
 </style>

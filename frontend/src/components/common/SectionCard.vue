@@ -48,5 +48,14 @@ defineProps({
 .section-content {
     width: 100%;
 }
+/* Responsive Design */
+@media (max-width: 768px) {
+    .section-card {
+        padding: 16px;
+    }
 
+    .section-header {
+        margin-bottom: 14px;
+    }
+}
 </style>
