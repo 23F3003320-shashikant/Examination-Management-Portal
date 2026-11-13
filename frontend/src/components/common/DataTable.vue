@@ -18,9 +18,15 @@
 
                    <td v-for="column in columns" v-bind:key="column">
 
+                        <slot
+                            v-if="column === 'Actions'"
+                            name="actions"
+                            v-bind:row="row"
+                        ></slot>
+
                         <StatusBadge
-                            v-if="column === 'Status' || column === 'Booking Status'"
-                            v-bind:status="row[column]"
+                            v-else-if="column === 'Status' || column === 'Booking Status'"
+                            v-bind:status="String(row[column])"
                         />
 
                         <span v-else>

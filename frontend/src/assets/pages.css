@@ -1,0 +1,103 @@
+/* Dashboard pages ke common styles */
+
+.dashboard-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.dashboard-content {
+    flex: 1;
+    padding: 0;
+    background-color: #f0f5ff;
+}
+
+.page-body {
+    padding: 0 30px 30px 30px;
+}
+
+.page-body > * + * {
+    margin-top: 20px;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.search-input {
+    width: 300px;
+    padding: 10px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    outline: none;
+    font-size: 14px;
+}
+
+.search-input:focus {
+    border-color: #2563eb;
+}
+
+.btn {
+    display: inline-block;
+    padding: 10px 18px;
+    background-color: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.btn:hover {
+    background-color: #1e40af;
+}
+
+.btn-small {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.btn-danger {
+    background-color: #dc2626;
+}
+
+.btn-danger:hover {
+    background-color: #991b1b;
+}
+
+/* Login / Register ka error text */
+.form-error {
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+/* Register ka dropdown, input jaisa dikhe */
+.form-group select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    background-color: white;
+    outline: none;
+}
+
+@media (max-width: 768px) {
+    .dashboard-layout {
+        flex-direction: column;
+    }
+
+    .page-body {
+        padding: 0 16px 16px 16px;
+    }
+
+    .search-input {
+        width: 100%;
+    }
+}

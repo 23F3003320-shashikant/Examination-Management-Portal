@@ -1,6 +1,7 @@
 import './assets/global.css'
 import './assets/auth.css'
 import './assets/main.css'
+import './assets/pages.css'
 
 
 import { createApp } from 'vue'

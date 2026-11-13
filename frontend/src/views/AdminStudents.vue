@@ -1,158 +1,94 @@
-
 <template>
-    <div class="dashboard-layout">
+    <PortalLayout
+        title="Manage Students"
+        description="View, search and manage registered students."
+    >
 
-        <Sidebar v-bind:menu-items="adminMenu" />
+        <MessageBox v-bind:text="message" v-bind:error="isError" />
 
-        <main class="dashboard-content">
+        <SectionCard title="Student Management">
 
-            <Topbar
-                user-name="Admin"
-                user-id="ADM001"
-            />
-
-            <WelcomeBanner
-                title="Manage Students"
-                description="View, search and manage registered students."
-            />
-
-            <SectionCard title="Student Management">
-
-                <div class="student-actions">
-
-                    <input
-                        v-model="searchQuery"
-                        v-on:input="fetchStudents"
-                        type="text"
-                        placeholder="Search students..."
-                        class="search-input"
-                    />
-
-                </div>
-
-                <DataTable
-                    v-bind:columns="studentColumns"
-                    v-bind:rows="studentRows"
+            <div class="toolbar">
+                <input
+                    v-model="searchQuery"
+                    v-on:input="fetchStudents"
+                    type="text"
+                    placeholder="Search students..."
+                    class="search-input"
                 />
+            </div>
 
-            </SectionCard>
+            <DataTable
+                v-bind:columns="studentColumns"
+                v-bind:rows="studentRows"
+            >
+                <template v-slot:actions="{ row }">
+                    <button
+                        class="btn btn-small"
+                        v-bind:class="{ 'btn-danger': row.Status === 'active' }"
+                        v-on:click="toggleStatus(row)"
+                    >
+                        {{ row.Status === 'active' ? 'Deactivate' : 'Activate' }}
+                    </button>
+                </template>
+            </DataTable>
 
-        </main>
+        </SectionCard>
 
-    </div>
+    </PortalLayout>
 </template>
 
 <script setup>
-import Sidebar from '../components/common/Sidebar.vue'
-import Topbar from '../components/common/Topbar.vue'
-import SectionCard from '../components/common/SectionCard.vue'
-import WelcomeBanner from '../components/dashboard/WelcomeBanner.vue'
-import DataTable from '../components/common/DataTable.vue'
-
 import { ref, onMounted } from 'vue'
-import axios from 'axios'
+import api, { errorMessage } from '../api'
+import PortalLayout from '@/layouts/PortalLayout.vue';
+import SectionCard from '@/components/common/SectionCard.vue';
+import DataTable from '@/components/common/DataTable.vue';
+import MessageBox from '@/components/common/MessageBox.vue';
+
 
 const studentRows = ref([])
 const searchQuery = ref('')
+const message = ref('')
+const isError = ref(false)
+
+const studentColumns = ['Student ID', 'Name', 'Email', 'Course', 'Status', 'Actions']
 
 const fetchStudents = async () => {
     try {
-        const response = await axios.get(
-            'http://127.0.0.1:5000/admin/students', {
-                headers: {
-                    Authorization: `Bearer ${localStorage.getItem('token')}`
-                },
-                params: {
-                    search: searchQuery.value
-                }
-            }
-        )
+        const response = await api.get('/admin/students', {
+            params: {search: searchQuery.value }
+        })
 
-        studentRows.value = response.data.students.map(student => ({
+        studentRows.value =  response.data.students.map(student => ({
+            id: student.student_id,
             'Student ID': student.student_id,
             Name: student.name,
             Email: student.email_id,
             Course: student.course_name,
+            Contact: student.Contact_number || '-',
             Status: student.status
         }))
-
     } catch (error) {
-        console.log(error.response?.data || error.message)
+        message.value = errorMessage(error)
+        isError.value = true
     }
 }
 
-onMounted(() => {
-    fetchStudents()
-})
+const toggleStatus = async (row) => {
+    const newStatus = row.Status === 'active' ? 'inactive': 'active'
+    try {
+        await api.put(`/admin/students/${row.id}/status`, { status: newStatus })
+        message.value = `Student is now ${newStatus}`
+        isError.value = false
+        fetchStudents()
+    } catch (error) {
+        message.value = errorMessage(error)
+        isError.value = true
+    }
+}
 
-const adminMenu = [
-    { name: 'Dashboard', path: '/admin/dashboard' },
-    { name: 'Students', path: '/admin/students' },
-    { name: 'Examiners', path: '/admin/examiners' },
-    { name: 'Courses', path: '/admin/courses' },
-    { name: 'Exams', path: '/admin/exams' },
-    { name: 'Rubrics', path: '/admin/rubrics' },
-    { name: 'Exam Slots', path: '/admin/slots' }
-]
+onMounted(fetchStudents)
 
-const studentColumns = [
-    'Student ID',
-    'Name',
-    'Email',
-    'Course',
-    'Status'
-]
+
 </script>
-
-<style scoped>
-
-.dashboard-layout {
-    display: flex;
-    min-height: 100vh;
-}
-
-.dashboard-content {
-    flex: 1;
-    padding: 0;
-    background-color: #f0f5ff;
-}
-
-.student-actions {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 15px;
-    margin-bottom: 20px;
-}
-
-.search-input {
-    width: 300px;
-    padding: 10px 14px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    outline: none;
-}
-
-.search-input:focus {
-    border-color: #2563eb;
-}
-
-@media (max-width: 768px) {
-
-    .dashboard-layout {
-        flex-direction: column;
-    }
-
-    .student-actions {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .search-input {
-        width: 100%;
-        box-sizing: border-box;
-    }
-
-}
-
-</style>

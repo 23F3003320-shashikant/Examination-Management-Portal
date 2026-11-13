@@ -56,16 +56,19 @@
                         />
                     </div>
 
-                    <!-- Course ID -->
+                    <!-- Course -->
                     <div class="form-group">
-                        <label for="course_id">Course ID</label>
-                        <input
-                            v-model="course_id"
-                            type="text"
-                            id="course_id"
-                            placeholder="Enter your course ID"
-                            required
-                        />
+                        <label for="course_id">Course</label>
+                        <select v-model="course_id" id="course_id" required>
+                            <option value="" disabled>Select your course</option>
+                            <option
+                                v-for="course in courses"
+                                v-bind:key="course.course_id"
+                                v-bind:value="course.course_id"
+                            >
+                                {{ course.course_name }} ({{ course.course_code }})
+                            </option>
+                        </select>
                     </div>
 
                     <!-- Contact Number -->
@@ -105,6 +108,9 @@
                         />
                     </div>
 
+                    <!-- Error Message -->
+                    <p v-if="error" class="form-error">{{ error }}</p>
+
                     <!-- Register Button -->
                     <button type="submit" class="primary-btn">
                         Register
@@ -123,48 +129,51 @@
     </div>
 </template>
 
-
-
 <script setup>
-import axios from 'axios';
+import api, { errorMessage } from '../api';
 import { useRouter } from 'vue-router';
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
+
 
 const name = ref('')
 const username = ref('')
 const email_id = ref('')
 const course_id = ref('')
+const courses = ref([])
 const contact_number = ref('')
 const password = ref('')
 const confirm_password = ref('')
+const error = ref('')
 
 const router = useRouter()
 
-const handleRegistration  = async () => {
-     if (password.value !== confirm_password.value) {
-        console.log('Passwords do not match')
-        return
+onMounted( async () => {
+    try{
+        const response = await  api.get('/courses')
+        courses.value = response.data.courses
+    } catch(err) {
+        error.value = errorMessage(err)
+    }
+})
+
+const handleRegistration = async () => {
+    if ( password.value !== confirm_password.value) {
+        error.value = 'Passwords do not match'
+        return 
     }
     try{
-    const response= await axios.post(
-        "http://127.0.0.1:5000/register", {
-           
+        error.value = ''
+        await api.post('/register', {
             name: name.value,
             username: username.value,
             email_id: email_id.value,
-            course_id: course_id.value,
-            contact_number: contact_number.value,
-            password:password.value
+            course_id:course_id,
+            constact_number:contact_number.value,
+            password: password.value
         })
-        console.log(response.data.message)
-        console.log(response.data.student_id)
-        console.log(response.data.user_id)
-
         router.push('/login')
-
-    } catch (error){
-        console.log(error.response?.data|| error.message)
-    }   
+    } catch(err){
+        error.value = errorMessage(err)
+    }
 }
-
 </script>

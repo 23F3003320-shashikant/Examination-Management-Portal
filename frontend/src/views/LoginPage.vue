@@ -45,6 +45,8 @@
                         />
                     </div>
 
+                    <p v-if="error" class="form-error">{{ error }}</p>
+
                     <!-- Login Button -->
                     <button type="submit" class="primary-btn">
                         Login
@@ -65,45 +67,31 @@
 
 <script setup>
 import { ref } from 'vue'
-import axios from 'axios'
 import { useRouter } from 'vue-router'
+import api, { errorMessage } from '../api'
 
 const email_id = ref('')
 const password = ref('')
+const error = ref('')
 
 const router = useRouter()
 
 const handleLogin = async () => {
     try {
-        const response = await axios.post(
-            'http://127.0.0.1:5000/login',
-            {
+        error.value = ''
+        const response = await api.post( '/login', {
                 email_id: email_id.value,
                 password: password.value
-            }
-        )
-
-        console.log(response.data.message)
+            })
+        const role = String(response.data.role).trim().toLowerCase()
 
         localStorage.setItem('token', response.data.token)
-        localStorage.setItem('role', response.data.role)
+        localStorage.setItem('role', role)
 
-        if (response.data.role === 'admin') {
-            router.push('/admin/dashboard')
-        }
-        else if (response.data.role === 'examiner') {
-            router.push('/examiner/dashboard')
-        }
-        else if (response.data.role === 'student') {
-            router.push('/student/dashboard')
-        }
-        else {
-            console.log('Invalid user role')
-        }
+        router.push(`/${role}/dashboard`)
 
-    } catch (error) {
-        console.log(error.response?.data || error.message)
+    } catch (err) {
+        error.value = errorMessage(err)
     }
 }
-
 </script>

@@ -1,45 +1,41 @@
-import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
+import { createRouter, createWebHistory } from "vue-router";
+import HomeView from "@/views/HomeView.vue";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    {
-      path: '/',
-      name: 'home',
-      component: HomeView,
-    },
-    {
-      path: '/login',
-      name: 'login',
-      component: () => import('../views/LoginPage.vue')
-    },
-    {
-      path:'/register',
-      name:'register',
-      component: () => import('../views/RegistrationPage.vue')
-    },
-    {
-      path: '/admin/dashboard',
-      name: 'admin-dashboard',
-      component: () => import('../views/AdminDashboard.vue')
-    },
-    {
-      path: '/student/dashboard',
-      name: 'student-dashboard',
-      component: ()  => import('../views/StudentDashboard.vue')
-    },
-    {
-      path: '/examiner/dashboard',
-      name: 'examiner-dashboard',
-      component: () => import('../views/ExaminerDashboard.vue')
-    },
-    {
-      path: '/admin/students',
-      name: 'admin-student',
-      component: () => import('../views/AdminStudents.vue')
-    }
+    { path: '/', name: 'Home', component:HomeView},
+    {path: '/login', name:'login', component: () => import('../views/LoginPage.vue') },
+    {path: '/register', name: 'register', component: () => import('../views/RegistrationPage.vue')},
+
+    {path: '/admin/dashboard', component: () => import('@/views/AdminDashboard.vue'), meta: { role: 'admin'}},
+    {path: '/admin/student', component: () => import('../views/AdminDashboard.vue'), meta: { role: 'admin'}},
+
+    {path: '/examiner/dashboard', component: () => import('../views/ExaminerDashboard.vue'), meta:{role: 'examiner'}},
+
+    {path: '/student/dashboard', component: () => import('../views/StudentDashboard.vue'), meta:{role: 'admin'}},
+
   ],
+})
+
+const validRoles = ['admin', 'examiner', 'student']
+
+router.beforeEach((to) => {
+  const token = localStorage.getItem('token')
+  const role = (localStorage.getItem('role') || '').trim().toLowerCase()
+  const loggedIn = token && validRoles.includes(role)
+
+  if (to.meta.role) {
+    if (!loggedIn)  return '/login'
+    if (to.meta.role != role) {
+      const target = `/${role}/dashboard`
+      if (to.path !== target) return target
+    }
+  }
+
+  if (loggedIn && ['/', '/login', '/register'].includes(to.path)) {
+    return `/${role}/dashboard`
+  }
 })
 
 export default router

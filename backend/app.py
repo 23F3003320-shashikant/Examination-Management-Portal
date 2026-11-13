@@ -2658,61 +2658,6 @@ def admin_publish_results(exam_id):
 
 # ---------------------------------------------- ADMIN: REPORTS ----------------------------------------------
 
-@app.route('/admin/reports/stats', methods=['GET'])
-@jwt_required()
-def admin_report_stats():
-    _, role = current_identity()
-    if role != 'admin':
-        return jsonify({'message': 'only admin access'}), 403
-
-    pending = sum(1 for b in Booking.query.filter(Booking.status == 'booked').all() if b.evaluation is None)
-
-    return jsonify({
-        'total_exams': ExamDetails.query.count(),
-        'total_bookings': Booking.query.filter(Booking.status != 'cancelled').count(),
-        'completed_bookings': Booking.query.filter(Booking.status == 'completed').count(),
-        'total_evaluations': Evaluation.query.count(),
-        'pending_evaluations': pending,
-        'published_results': Evaluation.query.filter(Evaluation.status == 'published').count()
-    }), 200
-
-@app.route('/admin/reports/charts', methods=['GET'])
-@jwt_required()
-def admin_report_charts():
-    _, role = current_identity()
-    if role != 'admin':
-        return jsonify({'message': 'only admin access'}), 403
-
-    popular = (db.session.query(ExamDetails.exam_name, func.count(Booking.booking_id))
-               .join(Booking, Booking.exam_id == ExamDetails.exam_id)
-               .filter(Booking.status != 'cancelled')
-               .group_by(ExamDetails.exam_id, ExamDetails.exam_name)
-               .order_by(func.count(Booking.booking_id).desc())
-               .all())
-
-    trends = (db.session.query(func.date(Booking.booking_date), func.count(Booking.booking_id))
-              .group_by(func.date(Booking.booking_date))
-              .order_by(func.date(Booking.booking_date))
-              .all())
-
-    workload = []
-    for e in Examiner.query.all():
-        workload.append({
-            'examiner_name': e.name,
-            'slots': len(e.slots),
-            'bookings': sum(1 for s in e.slots for b in s.bookings if b.status != 'cancelled')
-        })
-
-    return jsonify({
-        'popular_exams': {'labels': [r[0] for r in popular], 'values': [r[1] for r in popular]},
-        'examiner_workload': {
-            'labels': [w['examiner_name'] for w in workload],
-            'slots': [w['slots'] for w in workload],
-            'bookings': [w['bookings'] for w in workload]
-        },
-        'booking_trends': {'labels': [r[0] for r in trends], 'values': [r[1] for r in trends]}
-    }), 200
-
 
 if __name__ == '__main__':
     with app.app_context():

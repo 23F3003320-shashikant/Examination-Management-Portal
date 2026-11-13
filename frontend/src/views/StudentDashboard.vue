@@ -1,144 +1,56 @@
 <template>
-    <div class="dashboard-layout">
+    <PortalLayout
+        title="Welcome to Your Dashboard!"
+        description="Manage your examinations, book slots and track your academic progress."
+    >
 
-        <Sidebar :menu-items="studentMenu" />
+        <MessageBox v-bind:text="message" v-bind:error="true" />
 
-        <main class="dashboard-content">
+        <SummaryCards v-bind:cards="studentStats" />
 
-            <Topbar
-                user-name="Shashikant"
-                user-id="STU001"
-            />
+        <UpcomingExams
+            v-bind:columns="examColumns"
+            v-bind:rows="upcomingRows"
+        />
 
-            <WelcomeBanner
-                title="Welcome to Your Dashboard!"
-                description="Manage your examinations, book slots and track your academic progress."
-            />
-
-            <SummaryCards
-                v-bind:cards="studentStats"
-            />
-            <UpcomingExams
-                v-bind:columns="examColumns"
-                v-bind:rows="upcomingExamRows"
-            />
-            <RecentBookings
-                v-bind:columns="bookingColumns"
-                v-bind:rows="recentBookingRows"
-            />
-
-        </main>
-
-    </div>
+    </PortalLayout>
 </template>
 
 <script setup>
-import Sidebar from '../components/common/Sidebar.vue'
-import Topbar from '../components/common/Topbar.vue'
+import { ref, computed, onMounted} from 'vue'
+import api, { errorMessage, formatDate } from '../api'
+import PortalLayout from '@/layouts/PortalLayout.vue'
 import SummaryCards from '../components/common/SummaryCards.vue'
-import WelcomeBanner from '../components/dashboard/WelcomeBanner.vue'
+import MessageBox from '@/components/common/MessageBox.vue'
 import UpcomingExams from '../components/dashboard/UpcomingExams.vue'
-import RecentBookings from '../components/dashboard/RecentBookings.vue'
 
-const studentMenu = [
-    { name: 'Home', path: '/student/dashboard' },
-    { name: 'Exams', path: '/student/exams' },
-    { name: 'Slots', path: '/student/slots' },
-    { name: 'History', path: '/student/history' },
-    { name: 'Profile', path: '/student/profile' }
-]
+const message = ref('')
+const data = ref({ upcoming_bookings: [] })
 
-const studentStats = [
-    {
-        title: 'Total Exams',
-        value: 8,
-        description: 'Exams available'
-    },
-    {
-        title: 'Upcoming Exams',
-        value: 3,
-        description: 'Exams remaining'
-    },
-    {
-        title: 'Booked Slots',
-        value: 5,
-        description: 'Slots booked'
-    },
-    {
-        title: 'Completed Exams',
-        value: 4,
-        description: 'Exams completed'
+onMounted( async () => {
+    try {
+        const response = await api.get('/student/dashboard')
+        data.value = response.data
+    } catch (error) {
+        message.value = errorMessage(error)
     }
-]
+})
 
-const examColumns = [
-    'Exam',
-    'Course',
-    'Date',
-    'Status'
-]
+const studentStats = computed(() => [
+    { title: 'Avilable Exams', value: data.value.available_exams ?? 0, description: 'Exams open for booking' },
+    { title: 'Available Slots', value: data.value.available_slots ?? 0, description: 'Slots you can book' },
+    { title: 'Upcoming Bookings', value: data.value.upcoming_bookings.length, description: 'Slots booked by you' },
+    { title: 'Published Results', value: data.value.published_results ?? 0, description: 'Results you can view' }
+])
 
-const upcomingExamRows = [
-    {
-        Exam: 'Python Programming',
-        Course: 'BSCS1001',
-        Date: '20 Nov 2026',
+const examColumns = ['Exam', 'Slots Time', 'Status']
+
+const upcomingRows = computed(() => 
+    data.value.upcoming_bookings.map(b => ({
+        Exam: b.exam_name,
+        'Slot Time': formatDate(b.slot_start_time),
         Status: 'Upcoming'
-    },
-    {
-        Exam: 'Mathematics',
-        Course: 'BSMA1001',
-        Date: '25 Nov 2026',
-        Status: 'Upcoming'
-    },
-    {
-        Exam: 'Statistics',
-        Course: 'BSMA1002',
-        Date: '28 Nov 2026',
-        Status: 'Upcoming'
-    }
-]
+    }))
+)
 
-const bookingColumns = [
-    'Exam',
-    'Slot',
-    'Booking Status'
-]
-
-const recentBookingRows = [
-    {
-        Exam: 'Python Programming',
-        Slot: '20 Nov, 10 AM',
-        'Booking Status': 'Confirmed'
-    },
-    {
-        Exam: 'Mathematics',
-        Slot: '25 Nov, 2 PM',
-        'Booking Status': 'Pending'
-    },
-    {
-        Exam: 'Statistics',
-        Slot: '28 Nov, 11 AM',
-        'Booking Status': 'Confirmed'
-    }
-]
 </script>
-
-
-<style scoped>
-.dashboard-layout {
-    display: flex;
-    min-height: 100vh;
-}
-.dashboard-content {
-    flex: 1;
-    padding: 0;
-    background-color: #f0f5ff;
-}
-
-@media (max-width: 768px) {
-    .dashboard-layout {
-        flex-direction: column;
-    }
-}
-</style>
