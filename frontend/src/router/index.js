@@ -19,6 +19,11 @@ const router = createRouter({
 
     // ---------- EXAMINER ----------
     { path: '/examiner/dashboard', component: () => import('../views/ExaminerDashboard.vue'), meta: { role: 'examiner' } },
+    { path: '/examiner/exams', component: () => import('../views/ExaminerExams.vue'), meta: { role: 'examiner' } },
+    { path: '/examiner/slots', component: () => import('../views/ExaminerSlots.vue'), meta: { role: 'examiner' } },
+    { path: '/examiner/bookings', component: () => import('../views/ExaminerBookings.vue'), meta: { role: 'examiner' } },
+    { path: '/examiner/profile', component: () => import('../views/ProfilePage.vue'), meta: { role: 'examiner' } },
+
 
     // ---------- STUDENT ----------
     { path: '/student/dashboard', component: () => import('../views/StudentDashboard.vue'), meta: { role: 'student' } },
