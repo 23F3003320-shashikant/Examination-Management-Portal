@@ -101,3 +101,67 @@
         width: 100%;
     }
 }
+
+.toolbar select {
+    padding: 10px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    outline: none;
+    font-size: 14px;
+}
+
+.toolbar select:focus {
+    border-color: #2563eb;
+}
+
+/* Form ko 2 column me dikhane ke liye */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0 20px;
+}
+
+.btn {
+    text-decoration: none;
+}
+
+/* RouterLink ko button bana kar use karte hain, to hover par white hi rahe */
+.btn:hover {
+    color: white;
+    text-decoration: none;
+}
+
+.btn-small {
+    margin-right: 6px;
+}
+
+.btn-secondary {
+    background-color: #e2e8f0;
+    color: #334155;
+}
+
+.btn-secondary:hover {
+    background-color: #cbd5e1;
+    color: #334155;
+}
+
+.info-list p {
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.muted {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.empty-row {
+    text-align: center !important;
+    color: #64748b !important;
+}
+
+@media (max-width: 768px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+}

@@ -2,11 +2,10 @@
    <span
         class="status-badge"
         v-bind:class="{
-            'status-confirmed': status === 'Confirmed',
-            'status-pending': status === 'Pending',
-            'status-upcoming': status === 'Upcoming',
-            'status-active': status === 'active',
-            'status-inactive': status === 'inactive'
+            'status-confirmed': tone === 'green',
+            'status-pending': tone === 'yellow',
+            'status-upcoming': tone === 'blue',
+            'status-inactive': tone === 'red'
         }"
     >
         {{ status }}
@@ -14,11 +13,26 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue'
+
+const props = defineProps({
     status:{
         type: String,
         required:true
     }
+})
+
+const tone = computed(() => {
+    const green = ['Confirmed', 'active', 'available', 'booked', 'completed', 'published', 'Booking Open', 'Completed']
+    const yellow = ['Pending', 'full', 'Draft', 'Slot Creation']
+    const blue = ['Upcoming', 'Closed']
+    const red = ['inactive', 'cancelled']
+
+    if (green.includes(props.status)) return 'green'
+    if (yellow.includes(props.status)) return 'yellow'
+    if (blue.includes(props.status)) return 'blue'
+    if (red.includes(props.status)) return 'red'
+    return ''
 })
 </script>
 
@@ -31,31 +45,29 @@ defineProps({
     border-radius: 20px;
     font-size: 12px;
     font-weight: 600;
+    background-color: #e2e8f0;
+    color: #334155;
 }
 
-/* Confirmed - Green */
+/* Green */
 .status-confirmed {
     background-color: #dcfce7;
     color: #166534;
 }
 
-/* Pending - Yellow */
+/* Yellow */
 .status-pending {
     background-color: #fef3c7;
     color: #92400e;
 }
 
-/* Upcoming - Blue */
+/* Blue */
 .status-upcoming {
     background-color: #dbeafe;
     color: #1e40af;
 }
 
-.status-active {
-    background-color: #dcfce7;
-    color: #166534;
-}
-
+/* Red */
 .status-inactive {
     background-color: #fee2e2;
     color: #991b1b;

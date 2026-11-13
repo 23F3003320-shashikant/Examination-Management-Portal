@@ -5,7 +5,11 @@
             {{ label }}
         </label>
 
-        <select v-bind:id="name">
+        <select
+            v-bind:id="name"
+            v-bind:value="modelValue"
+            v-on:change="emit('update:modelValue', $event.target.value)"
+        >
 
             <option value="" disabled>
                 {{ placeholder }}
@@ -41,8 +45,15 @@ defineProps({
     options: {
         type: Array,
         required: true
+    },
+    // v-model ke liye
+    modelValue: {
+        type: [String, Number],
+        default: ''
     }
 })
+
+const emit = defineEmits(['update:modelValue'])
 </script>
 
 <style scoped>

@@ -1,20 +1,27 @@
-import { createRouter, createWebHistory } from "vue-router";
-import HomeView from "@/views/HomeView.vue";
+import { createRouter, createWebHistory } from 'vue-router'
+import HomeView from '../views/HomeView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    { path: '/', name: 'Home', component:HomeView},
-    {path: '/login', name:'login', component: () => import('../views/LoginPage.vue') },
-    {path: '/register', name: 'register', component: () => import('../views/RegistrationPage.vue')},
+    { path: '/', name: 'home', component: HomeView },
+    { path: '/login', name: 'login', component: () => import('../views/LoginPage.vue') },
+    { path: '/register', name: 'register', component: () => import('../views/RegistrationPage.vue') },
 
-    {path: '/admin/dashboard', component: () => import('@/views/AdminDashboard.vue'), meta: { role: 'admin'}},
-    {path: '/admin/student', component: () => import('../views/AdminDashboard.vue'), meta: { role: 'admin'}},
+    // ---------- ADMIN ----------
+    { path: '/admin/dashboard', component: () => import('../views/AdminDashboard.vue'), meta: { role: 'admin' } },
+    { path: '/admin/students', component: () => import('../views/AdminStudents.vue'), meta: { role: 'admin' } },
+    { path: '/admin/examiners', component: () => import('../views/AdminExaminers.vue'), meta: { role: 'admin' } },
+    { path: '/admin/courses', component: () => import('../views/AdminCourses.vue'), meta: { role: 'admin' } },
+    { path: '/admin/exams', component: () => import('../views/AdminExams.vue'), meta: { role: 'admin' } },
+    { path: '/admin/exams/:id', component: () => import('../views/AdminExamDetail.vue'), meta: { role: 'admin' } },
+    { path: '/admin/slots', component: () => import('../views/AdminSlots.vue'), meta: { role: 'admin' } },
 
-    {path: '/examiner/dashboard', component: () => import('../views/ExaminerDashboard.vue'), meta:{role: 'examiner'}},
+    // ---------- EXAMINER ----------
+    { path: '/examiner/dashboard', component: () => import('../views/ExaminerDashboard.vue'), meta: { role: 'examiner' } },
 
-    {path: '/student/dashboard', component: () => import('../views/StudentDashboard.vue'), meta:{role: 'admin'}},
-
+    // ---------- STUDENT ----------
+    { path: '/student/dashboard', component: () => import('../views/StudentDashboard.vue'), meta: { role: 'student' } },
   ],
 })
 
@@ -26,8 +33,9 @@ router.beforeEach((to) => {
   const loggedIn = token && validRoles.includes(role)
 
   if (to.meta.role) {
-    if (!loggedIn)  return '/login'
-    if (to.meta.role != role) {
+    if (!loggedIn) return '/login'
+
+    if (to.meta.role !== role) {
       const target = `/${role}/dashboard`
       if (to.path !== target) return target
     }

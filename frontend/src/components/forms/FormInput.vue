@@ -9,6 +9,8 @@
             v-bind:type="type"
             v-bind:id="name"
             v-bind:placeholder="placeholder"
+            v-bind:value="modelValue"
+            v-on:input="emit('update:modelValue', $event.target.value)"
         />
 
     </div>
@@ -31,8 +33,15 @@ defineProps({
     placeholder:{
         type: String,
         default: ''
+    },
+    // v-model ke liye
+    modelValue:{
+        type: [String, Number],
+        default: ''
     }
 })
+
+const emit = defineEmits(['update:modelValue'])
 </script>
 
 <style scoped>
