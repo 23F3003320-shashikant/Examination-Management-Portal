@@ -34,6 +34,9 @@
 
             <DataTable v-bind:columns="columns" v-bind:rows="rows">
                 <template v-slot:actions="{ row }">
+                    <RouterLink v-bind:to="`/admin/examiners/${row.id}`" class="btn btn-small btn-secondary">
+                        Details
+                    </RouterLink>
                     <button
                         class="btn btn-small"
                         v-bind:class="{ 'btn-danger': row.Status === 'active' }"

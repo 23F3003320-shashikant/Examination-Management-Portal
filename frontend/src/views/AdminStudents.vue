@@ -23,6 +23,9 @@
                 v-bind:rows="studentRows"
             >
                 <template v-slot:actions="{ row }">
+                <RouterLink v-bind:to="`/admin/students/${row.id}`" class="btn btn-small btn-secondary" >
+                    Details
+                </RouterLink>
                     <button
                         class="btn btn-small"
                         v-bind:class="{ 'btn-danger': row.Status === 'active' }"

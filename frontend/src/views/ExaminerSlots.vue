@@ -7,6 +7,7 @@
         <MessageBox v-bind:text="message" v-bind:error="isError" />
 
         <SectionCard v-bind:title="editingId ? 'Edit Slot' : 'Create New Slot'">
+            
             <form v-on:submit.prevent="saveSlot">
                 <div class="form-grid">
                     <FormSelect
