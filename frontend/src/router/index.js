@@ -26,7 +26,13 @@ const router = createRouter({
 
 
     // ---------- STUDENT ----------
+        // ---------- STUDENT ----------
     { path: '/student/dashboard', component: () => import('../views/StudentDashboard.vue'), meta: { role: 'student' } },
+    { path: '/student/exams', component: () => import('../views/StudentExams.vue'), meta: { role: 'student' } },
+    { path: '/student/slots', component: () => import('../views/StudentSlots.vue'), meta: { role: 'student' } },
+    { path: '/student/history', component: () => import('../views/StudentHistory.vue'), meta: { role: 'student' } },
+    { path: '/student/results', component: () => import('../views/StudentResults.vue'), meta: { role: 'student' } },
+    { path: '/student/profile', component: () => import('../views/ProfilePage.vue'), meta: { role: 'student' } },
   ],
 })
 
