@@ -1,7 +1,7 @@
 <template>
     <PortalLayout
         title="Booked Students"
-        description="Evaluate students once the exam is Closed."
+        description="Evaluate students once the exam is Closed. You can edit an evaluation until the admin publishes results."
     >
 
         <MessageBox v-bind:text="message" v-bind:error="isError" />
@@ -12,18 +12,31 @@
                     <button
                         v-if="row.canEvaluate"
                         class="btn btn-small"
-                        v-on:click="openEvaluation(row)"
+                        v-on:click="openForm(row, 'new')"
                     >
                         Evaluate
+                    </button>
+                    <button
+                        v-else-if="row.canEdit"
+                        class="btn btn-small btn-secondary"
+                        v-on:click="openForm(row, 'edit')"
+                    >
+                        Edit Evaluation
                     </button>
                     <span v-else class="muted">-</span>
                 </template>
             </DataTable>
         </SectionCard>
 
-        <!-- Evaluation form -->
-        <SectionCard v-if="selected" v-bind:title="`Evaluate: ${selected.Student} (${selected.Exam})`">
-            <form v-on:submit.prevent="submitEvaluation">
+        <SectionCard
+            v-if="selected"
+            v-bind:title="`${mode === 'edit' ? 'Edit Evaluation' : 'Evaluate'}: ${selected.Student} (${selected.Exam})`"
+        >
+            <p v-if="mode === 'edit'" class="muted" style="margin-bottom: 12px;">
+                Purane marks yahan nahi aate, isliye saare marks dobara bharne honge.
+            </p>
+
+            <form v-on:submit.prevent="submitForm">
 
                 <div v-for="r in rubrics" v-bind:key="r.rubric_id" class="form-group">
                     <label>{{ r.criterion_name }} (max {{ r.maximum_marks }})</label>
@@ -42,7 +55,9 @@
                     <input v-model="remarks" type="text" maxlength="255" />
                 </div>
 
-                <button type="submit" class="btn">Submit Evaluation</button>
+                <button type="submit" class="btn">
+                    {{ mode === 'edit' ? 'Update Evaluation' : 'Submit Evaluation' }}
+                </button>
                 <button type="button" class="btn btn-secondary" style="margin-left: 10px;" v-on:click="selected = null">
                     Cancel
                 </button>
@@ -66,6 +81,7 @@ const message = ref('')
 const isError = ref(false)
 
 const selected = ref(null)
+const mode = ref('new')       
 const rubrics = ref([])
 const marks = ref({})
 const remarks = ref('')
@@ -77,38 +93,48 @@ const showMessage = (text, error = false) => {
     isError.value = error
 }
 
+// Evaluation column: Pending / Done / Published
+const evaluationLabel = (b) => {
+    if (!b.evaluated) return 'Pending'
+    return b.evaluation_status === 'published' ? 'Published' : 'Done'
+}
+
 const fetchBookings = async () => {
     try {
         const response = await api.get('/examiner/bookings')
         rows.value = response.data.bookings.map(b => ({
             id: b.booking_id,
             examId: b.exam_id,
+            evaluationId: b.evaluation_id,
             canEvaluate: b.can_evaluate,
+            // published hone ke baad edit nahi ho sakta
+            canEdit: b.evaluated && b.evaluation_status === 'completed',
             'Booking ID': b.booking_id,
             Student: b.student_name,
             Exam: b.exam_name,
             'Slot Time': formatDate(b.slot_start_time),
             'Booking Status': b.booking_status,
-            Evaluation: b.evaluated ? 'Done' : 'Pending'
+            Evaluation: evaluationLabel(b)
         }))
     } catch (error) {
         showMessage(errorMessage(error), true)
     }
 }
 
-const openEvaluation = async (row) => {
+const openForm = async (row, formMode) => {
     try {
         const response = await api.get(`/examiner/exams/${row.examId}/rubrics`)
         rubrics.value = response.data.rubrics
         marks.value = {}
         remarks.value = ''
+        mode.value = formMode
         selected.value = row
     } catch (error) {
         showMessage(errorMessage(error), true)
     }
 }
 
-const submitEvaluation = async () => {
+const submitForm = async () => {
     const payload = {
         remarks: remarks.value,
         marks: rubrics.value.map(r => ({
@@ -118,8 +144,14 @@ const submitEvaluation = async () => {
     }
 
     try {
-        const response = await api.post(`/examiner/bookings/${selected.value.id}/evaluate`, payload)
-        showMessage(`${response.data.message} (${response.data.total_marks} / ${response.data.exam_max_marks})`)
+        let response
+        if (mode.value === 'edit') {
+            response = await api.put(`/examiner/evaluations/${selected.value.evaluationId}`, payload)
+            showMessage(`${response.data.message} (total: ${response.data.total_marks})`)
+        } else {
+            response = await api.post(`/examiner/bookings/${selected.value.id}/evaluate`, payload)
+            showMessage(`${response.data.message} (${response.data.total_marks} / ${response.data.exam_max_marks})`)
+        }
         selected.value = null
         fetchBookings()
     } catch (error) {

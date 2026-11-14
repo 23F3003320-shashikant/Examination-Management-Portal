@@ -6,22 +6,49 @@
 
         <MessageBox v-bind:text="message" v-bind:error="isError" />
 
-        <SectionCard title="Create New Slot">
-            <form v-on:submit.prevent="createSlot">
+        <SectionCard v-bind:title="editingId ? 'Edit Slot' : 'Create New Slot'">
+            <form v-on:submit.prevent="saveSlot">
                 <div class="form-grid">
-                    <FormSelect label="Exam" name="exam_id" v-model="form.exam_id" v-bind:options="examOptions" placeholder="Select exam" />
+                    <FormSelect
+                        v-if="!editingId"
+                        label="Exam"
+                        name="exam_id"
+                        v-model="form.exam_id"
+                        v-bind:options="examOptions"
+                        placeholder="Select exam"
+                    />
+                    <p v-else class="muted">Exam: <b>{{ editingExamName }}</b> (exam change nahi ho sakta)</p>
+
                     <FormInput label="Maximum Students" name="maximum_students" type="number" v-model="form.maximum_students" />
                     <FormInput label="Start Time" name="slot_start_time" type="datetime-local" v-model="form.slot_start_time" />
                     <FormInput label="End Time" name="slot_end_time" type="datetime-local" v-model="form.slot_end_time" />
-                    <FormInput label="Meeting Link (online exams)" name="meeting_link" v-model="form.meeting_link" placeholder="https://..." />
+                    <FormInput
+                        label="Meeting Link (online exams)"
+                        name="meeting_link"
+                        v-model="form.meeting_link"
+                        v-bind:placeholder="editingId ? 'Khali chhodo to purana link rahega' : 'https://...'"
+                    />
                 </div>
-                <button type="submit" class="btn">Create Slot</button>
+
+                <button type="submit" class="btn">
+                    {{ editingId ? 'Update Slot' : 'Create Slot' }}
+                </button>
+                <button v-if="editingId" type="button" class="btn btn-secondary" style="margin-left: 10px;" v-on:click="cancelEdit">
+                    Cancel
+                </button>
             </form>
         </SectionCard>
 
         <SectionCard title="All My Slots">
             <DataTable v-bind:columns="columns" v-bind:rows="rows">
                 <template v-slot:actions="{ row }">
+                    <button
+                        v-if="canEdit(row)"
+                        class="btn btn-small"
+                        v-on:click="startEdit(row)"
+                    >
+                        Edit
+                    </button>
                     <button
                         v-if="row.Status !== 'completed'"
                         class="btn btn-small btn-secondary"
@@ -49,20 +76,22 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import api, { errorMessage, formatDate } from '../api'
-import PortalLayout from '../layouts/PortalLayout.vue'
-import SectionCard from '../components/common/SectionCard.vue'
-import DataTable from '../components/common/DataTable.vue'
-import MessageBox from '../components/common/MessageBox.vue'
-import FormInput from '../components/forms/FormInput.vue'
-import FormSelect from '../components/forms/FormSelect.vue'
-import ConfirmDialog from '../components/forms/ConfirmDialog.vue'
+import api, { errorMessage, formatDate } from '@/api'
+import PortalLayout from '@/layouts/PortalLayout.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
+import DataTable from '@/components/common/DataTable.vue'
+import MessageBox from '@/components/common/MessageBox.vue'
+import FormInput from '@/components/forms/FormInput.vue'
+import FormSelect from '@/components/forms/FormSelect.vue'
+import ConfirmDialog from '@/components/forms/ConfirmDialog.vue'
 
 const rows = ref([])
 const exams = ref([])
 const message = ref('')
 const isError = ref(false)
 const deleteId = ref(null)
+const editingId = ref(null)
+const editingExamName = ref('')
 
 const columns = ['Slot ID', 'Exam', 'Start', 'End', 'Booked', 'Status', 'Actions']
 
@@ -94,6 +123,10 @@ const fetchSlots = async () => {
         const response = await api.get('/examiner/slots')
         rows.value = response.data.slots.map(s => ({
             id: s.slot_id,
+            examId: s.exam_id,
+            rawStart: s.slot_start_time,
+            rawEnd: s.slot_end_time,
+            maxStudents: s.maximum_students,
             'Slot ID': s.slot_id,
             Exam: s.exam_name,
             Start: formatDate(s.slot_start_time),
@@ -106,11 +139,49 @@ const fetchSlots = async () => {
     }
 }
 
-const createSlot = async () => {
+const canEdit = (row) => {
+    const exam = exams.value.find(e => e.exam_id === row.examId)
+    return exam?.status === 'Slot Creation' && !['completed', 'cancelled'].includes(row.Status)
+}
+
+const startEdit = (row) => {
+    editingId.value = row.id
+    editingExamName.value = row.Exam
+    form.value = {
+        exam_id: row.examId,
+        // datetime-local ko 'YYYY-MM-DDTHH:mm' chahiye
+        slot_start_time: row.rawStart.slice(0, 16),
+        slot_end_time: row.rawEnd.slice(0, 16),
+        maximum_students: row.maxStudents,
+        meeting_link: ''
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+const cancelEdit = () => {
+    editingId.value = null
+    form.value = { ...emptyForm }
+}
+
+const saveSlot = async () => {
     try {
-        await api.post('/examiner/slots', form.value)
-        showMessage('Slot created')
-        form.value = { ...emptyForm }
+        if (editingId.value) {
+            const payload = {
+                slot_start_time: form.value.slot_start_time,
+                slot_end_time: form.value.slot_end_time,
+                maximum_students: form.value.maximum_students
+            }
+
+            if (form.value.meeting_link) payload.meeting_link = form.value.meeting_link
+
+            await api.put(`/examiner/slots/${editingId.value}`, payload)
+            showMessage('Slot updated')
+            cancelEdit()
+        } else {
+            await api.post('/examiner/slots', form.value)
+            showMessage('Slot created')
+            form.value = { ...emptyForm }
+        }
         fetchSlots()
     } catch (error) {
         showMessage(errorMessage(error), true)

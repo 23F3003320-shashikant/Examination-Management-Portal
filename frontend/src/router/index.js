@@ -32,6 +32,7 @@ const router = createRouter({
     { path: '/student/history', component: () => import('../views/StudentHistory.vue'), meta: { role: 'student' } },
     { path: '/student/results', component: () => import('../views/StudentResults.vue'), meta: { role: 'student' } },
     { path: '/student/profile', component: () => import('../views/ProfilePage.vue'), meta: { role: 'student' } },
+    { path: '/student/exams/:id', component: () => import('../views/StudentExamDetail.vue'), meta: { role: 'student' } },
   ],
 })
 

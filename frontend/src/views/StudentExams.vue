@@ -21,13 +21,18 @@
             <DataTable v-bind:columns="columns" v-bind:rows="rows">
                 <template v-slot:actions="{ row }">
                     <RouterLink
+                        v-bind:to="`/student/exams/${row.id}`"
+                        class="btn btn-small btn-secondary"
+                    >
+                        Details
+                    </RouterLink>
+                    <RouterLink
                         v-if="row.Status === 'Booking Open' && !row.booked"
                         v-bind:to="`/student/slots?exam_id=${row.id}`"
                         class="btn btn-small"
                     >
                         View Slots
                     </RouterLink>
-                    <span v-else class="muted">-</span>
                 </template>
             </DataTable>
 
