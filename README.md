@@ -34,15 +34,13 @@ Only the frameworks listed above are used.
 ### 1. Backend
 
 ```bash
+
 cd backend
 python -m venv venv
 
-# Windows
 venv\Scripts\activate
-# macOS / Linux
-source venv/bin/activate
 
-pip install -r requirement.txt
+pip install -r requirements.txt
 python app.py
 ```
 

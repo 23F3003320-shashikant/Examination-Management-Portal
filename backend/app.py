@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta
 import math
+import os
+
 from models.model import (
     db, User, Examiner, Student, Course, ExamCenter, ExamDetails,
     ExamRubric, ExamSlot, Booking, Evaluation, EvaluationDetail, ExamExaminer
@@ -19,7 +21,7 @@ from flask_jwt_extended import (
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config["JWT_SECRET_KEY"] = "JWT-SECRET-KEY"
+app.config["JWT_SECRET_KEY"] = os.environ.get("JWT-SECRET-KEY", "dev-only-secret-change-me-32chars-min")
 
 db.init_app(app)
 jwt = JWTManager(app)

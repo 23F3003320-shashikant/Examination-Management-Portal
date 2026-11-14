@@ -36,6 +36,11 @@
                     </td>
 
                 </tr>
+                <tr v-if="rows.length === 0">
+                    <td v-bind:colspan="columns.length" class="empty-row">
+                        No data found
+                    </td>
+                </tr>
             </tbody>
 
         </table>

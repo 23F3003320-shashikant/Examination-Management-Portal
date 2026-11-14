@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -27,7 +26,6 @@ const router = createRouter({
 
 
     // ---------- STUDENT ----------
-        // ---------- STUDENT ----------
     { path: '/student/dashboard', component: () => import('../views/StudentDashboard.vue'), meta: { role: 'student' } },
     { path: '/student/exams', component: () => import('../views/StudentExams.vue'), meta: { role: 'student' } },
     { path: '/student/slots', component: () => import('../views/StudentSlots.vue'), meta: { role: 'student' } },

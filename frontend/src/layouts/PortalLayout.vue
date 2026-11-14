@@ -81,8 +81,9 @@ onMounted(async () => {
         const response = await api.get('/me')
         userName.value = response.data.name || response.data.username
         userId.value = response.data.email_id
-    } catch (error) {
-        console.log(error.response?.data || error.message)
+    } catch {
+        userName.value = role || 'User'
+        userId.value = ''
     }
 })
 </script>
