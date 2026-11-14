@@ -16,6 +16,7 @@ const router = createRouter({
     { path: '/admin/exams', component: () => import('../views/AdminExams.vue'), meta: { role: 'admin' } },
     { path: '/admin/exams/:id', component: () => import('../views/AdminExamDetail.vue'), meta: { role: 'admin' } },
     { path: '/admin/slots', component: () => import('../views/AdminSlots.vue'), meta: { role: 'admin' } },
+    { path: '/admin/bookings', component: () => import('../views/AdminBookings.vue'), meta: {role: 'admin'} },
 
     // ---------- EXAMINER ----------
     { path: '/examiner/dashboard', component: () => import('../views/ExaminerDashboard.vue'), meta: { role: 'examiner' } },
