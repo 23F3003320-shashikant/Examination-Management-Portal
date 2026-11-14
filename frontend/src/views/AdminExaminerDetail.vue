@@ -1,7 +1,7 @@
 <template>
     <PortalLayout
         title="Examiner Details"
-        description="Examiner ki details aur uske assigned exams."
+        description="Examiner ki details, edit aur uske assigned exams."
     >
 
         <MessageBox v-bind:text="message" v-bind:error="isError" />
@@ -17,10 +17,28 @@
             </div>
 
             <div class="toolbar" style="margin-top: 16px; margin-bottom: 0;">
+                <button class="btn" v-on:click="startEdit">
+                    Edit Examiner
+                </button>
                 <RouterLink to="/admin/examiners" class="btn btn-secondary">
                     Back to Examiners
                 </RouterLink>
             </div>
+        </SectionCard>
+
+        <!-- Edit form -->
+        <SectionCard v-if="editing" title="Edit Examiner">
+            <form v-on:submit.prevent="saveExaminer">
+                <div class="form-grid">
+                    <FormInput label="Name" name="name" v-model="form.name" />
+                    <FormInput label="Department" name="department" v-model="form.department" />
+                    <FormInput label="Contact Number" name="contact_number" v-model="form.contact_number" placeholder="10 digit number" />
+                </div>
+                <button type="submit" class="btn">Save Changes</button>
+                <button type="button" class="btn btn-secondary" style="margin-left: 10px;" v-on:click="editing = false">
+                    Cancel
+                </button>
+            </form>
         </SectionCard>
 
         <SectionCard title="Assigned Exams">
@@ -56,6 +74,7 @@ import SectionCard from '@/components/common/SectionCard.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import MessageBox from '@/components/common/MessageBox.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import FormInput from '@/components/forms/FormInput.vue'
 import ConfirmDialog from '@/components/forms/ConfirmDialog.vue'
 
 const route = useRoute()
@@ -65,6 +84,9 @@ const examiner = ref({})
 const message = ref('')
 const isError = ref(false)
 const removeExamId = ref(null)
+
+const editing = ref(false)
+const form = ref({ name: '', department: '', contact_number: '' })
 
 const columns = ['Exam ID', 'Exam', 'Status', 'Actions']
 
@@ -86,6 +108,33 @@ const fetchExaminer = async () => {
     try {
         const response = await api.get(`/admin/examiners/${examinerId}`)
         examiner.value = response.data
+    } catch (error) {
+        showMessage(errorMessage(error), true)
+    }
+}
+
+const startEdit = () => {
+    form.value = {
+        name: examiner.value.name,
+        department: examiner.value.department,
+        contact_number: examiner.value.contact_number || ''
+    }
+    editing.value = true
+}
+
+const saveExaminer = async () => {
+    const payload = {
+        name: form.value.name,
+        department: form.value.department
+    }
+    // backend khali contact ko galat maanta hai (10 digit chahiye), isliye tabhi bhejo jab likha ho
+    if (form.value.contact_number) payload.contact_number = form.value.contact_number
+
+    try {
+        await api.put(`/admin/examiners/${examinerId}`, payload)
+        showMessage('Examiner updated')
+        editing.value = false
+        fetchExaminer()
     } catch (error) {
         showMessage(errorMessage(error), true)
     }

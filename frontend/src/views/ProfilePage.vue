@@ -1,7 +1,7 @@
 <template>
     <PortalLayout
         title="My Profile"
-        description="Update your name, contact number or password."
+        v-bind:description="isAdmin ? 'Apna password badlo.' : 'Update your name, contact number or password.'"
     >
 
         <MessageBox v-bind:text="message" v-bind:error="isError" />
@@ -15,12 +15,20 @@
             </div>
         </SectionCard>
 
-        <SectionCard title="Edit Profile">
+        <SectionCard v-bind:title="isAdmin ? 'Change Password' : 'Edit Profile'">
             <form v-on:submit.prevent="saveProfile">
                 <div class="form-grid">
-                    <FormInput label="Name" name="name" v-model="form.name" />
-                    <FormInput label="Contact Number" name="contact_number" v-model="form.contact_number" placeholder="10 digit number" />
-                    <FormInput label="New Password (optional)" name="password" type="password" v-model="form.password" placeholder="Leave empty to keep old password" />
+                    <template v-if="!isAdmin">
+                        <FormInput label="Name" name="name" v-model="form.name" />
+                        <FormInput label="Contact Number" name="contact_number" v-model="form.contact_number" placeholder="10 digit number" />
+                    </template>
+                    <FormInput
+                        v-bind:label="isAdmin ? 'New Password' : 'New Password (optional)'"
+                        name="password"
+                        type="password"
+                        v-model="form.password"
+                        placeholder="Leave empty to keep old password"
+                    />
                 </div>
                 <button type="submit" class="btn">Save Changes</button>
             </form>
@@ -36,6 +44,8 @@ import PortalLayout from '@/layouts/PortalLayout.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import MessageBox from '@/components/common/MessageBox.vue'
 import FormInput from '@/components/forms/FormInput.vue'
+
+const isAdmin = localStorage.getItem('role') === 'admin'
 
 const profile = ref({})
 const form = ref({ name: '', contact_number: '', password: '' })
@@ -62,8 +72,15 @@ const fetchProfile = async () => {
 }
 
 const saveProfile = async () => {
+    const payload = isAdmin ? { password: form.value.password } : form.value
+
+    if (isAdmin && !form.value.password) {
+        showMessage('Naya password likho', true)
+        return
+    }
+
     try {
-        await api.put('/profile', form.value)
+        await api.put('/profile', payload)
         showMessage('Profile updated')
         fetchProfile()
     } catch (error) {
