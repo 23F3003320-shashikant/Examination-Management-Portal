@@ -8,7 +8,6 @@ from models.seed import seed_data
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
-from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 

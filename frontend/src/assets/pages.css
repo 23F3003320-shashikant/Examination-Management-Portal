@@ -48,15 +48,7 @@
     border-radius: 8px;
     font-size: 14px;
     font-weight: 600;
-}
-
-.btn:hover {
-    background-color: #1e40af;
-}
-
-.btn-small {
-    padding: 6px 12px;
-    font-size: 12px;
+    text-decoration: none;
 }
 
 .btn-danger {
@@ -100,6 +92,9 @@
     .search-input {
         width: 100%;
     }
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 .toolbar select {
@@ -121,17 +116,17 @@
     gap: 0 20px;
 }
 
-.btn {
-    text-decoration: none;
-}
 
 /* RouterLink ko button bana kar use karte hain, to hover par white hi rahe */
 .btn:hover {
     color: white;
     text-decoration: none;
+    background-color: #1e40af;
 }
 
 .btn-small {
+    padding: 6px 12px;
+    font-size: 12px;
     margin-right: 6px;
 }
 
@@ -159,9 +154,4 @@
     text-align: center !important;
     color: #64748b !important;
 }
-
-@media (max-width: 768px) {
-    .form-grid {
-        grid-template-columns: 1fr;
-    }
-}
+    
