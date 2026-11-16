@@ -1,6 +1,5 @@
 from datetime import datetime, timedelta
-import math
-import os
+import math, os, redis
 
 from models.model import (
     db, User, Examiner, Student, Course, ExamCenter, ExamDetails,
@@ -10,8 +9,9 @@ from models.seed import seed_data
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from flask_caching import Cache
 from sqlalchemy.exc import IntegrityError
-
+import celery_app from celery_worker
 
 from flask_jwt_extended import (
     JWTManager, create_access_token, get_jwt_identity, jwt_required, get_jwt
@@ -23,11 +23,31 @@ app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config["JWT_SECRET_KEY"] = os.environ.get("JWT-SECRET-KEY", "dev-only-secret-change-me-32chars-min")
 
-db.init_app(app)
+
+CACHE_REDIS_URL = os.environ.get('CACHE_REDIS_URL', 'redis://localhost:6379/0')
+cache_type = os.environ.get('CACHE_TYPE', 'RedisCache')
+if cache_type == 'RedisCache':
+    try:
+        redis.Redis.from_url(CACHE_REDIS_URL, socket_connect_timeout=1).ping()
+    except Exception:
+        print('WARNING: Redis is not running, so caching is turned OFF. Start Redis to enable it.')
+    cache_type = 'NullCsche'
+
+
+app.config['CACHE_TYPE'] = cache_type
+app.config['CACHE_REDIS_URL'] = CACHE_REDIS_URL
+app.config['CACHE_DEFULT_TIMEOUT'] = 60
+app.config['CACHE_KEY_PREFIX'] = 'emp_'
+
+
+
+
 jwt = JWTManager(app)
 CORS(app)
+cache= Cache(app)
+db.init_app(app)
 
-#------------------------------------------DEFINE FUNCTION-------------------------------
+#------------------------------------------HELPER FUNCTIONS-------------------------------
 def make_token(user):
     role = user.role.lower()
     return create_access_token(
@@ -112,6 +132,31 @@ def parse_marks(exam, marks_list):
 
     return items, round(total, 2), None
 
+
+def user_cache_key(*args, **kwargs):
+    email_id, role = current_identity()
+    query = '&'.join(f'{k}={v}' for k, v in sorted(request.args.items(multi=True)))
+    return f'{role}:{email_id}:{request.path}?{query}'
+
+def cache_only_ok(response):
+    status = response[1] if isinstance(response, tuple) else getattr(response, 'status_code', 200)
+    return status == 200
+
+def cached_view(timeout=60):
+    return cache.cached(timeout=timeout, make_cache_key=user_cache_key,
+                        response_filter=cache_only_ok, response_hit_indication=True)
+
+NO_CLEAR_PATHS = {'/login', '/student/export'}
+
+@app.after_request
+def clear_cache_after_write(response):
+    if request.method in ('POST', 'PUT', 'PATCH', 'DELETE') and response.status_code < 400 \
+            and request.path not in NO_CLEAR_PATHS:
+        try:
+            cache.clear()
+        except Exception as e:
+            app.logger.warning('cache clear failed: %s', e)
+    return response
 
 # ---------------------------------------------- AUTHENTICATION ----------------------------------------------
 
@@ -200,6 +245,7 @@ def login():
 
 
 @app.route('/courses', methods=['GET'])
+@cache.cached(timeout=300, query_string=True, response_filter=cache_only_ok)
 def public_courses():
     courses = Course.query.filter_by(status='active').order_by(Course.course_name).all()
  
@@ -504,6 +550,7 @@ def delete_course(course_id):
 
 @app.route('/admin/exams', methods=['GET'])
 @jwt_required()
+@cached_view(30)
 def get_exams():
     _, role = current_identity()
     if role != 'admin':
@@ -913,6 +960,7 @@ def create_rubrics(exam_id):
 
 @app.route('/admin/exams/<int:exam_id>/rubrics', methods=['GET'])
 @jwt_required()
+@cached_view(30)
 def get_rubrics(exam_id):
     _, role = current_identity()
     if role != 'admin':
@@ -1291,6 +1339,7 @@ def examiner_dashboard():
 
 @app.route('/examiner/exams', methods=['GET'])
 @jwt_required()
+@cached_view(30)
 def examiner_exams():
     examiner, error = current_examiner()
     if error:
@@ -1322,6 +1371,7 @@ def examiner_exams():
 
 @app.route('/examiner/exams/<int:exam_id>/rubrics', methods=['GET'])
 @jwt_required()
+@cached_view(30)
 def examiner_exam_rubrics(exam_id):
     examiner, error = current_examiner()
     if error:
@@ -1443,6 +1493,7 @@ def examiner_create_slot():
 
 @app.route('/examiner/slots', methods=['GET'])
 @jwt_required()
+@cached_view(30)
 def examiner_get_slots():
     examiner, error = current_examiner()
     if error:
@@ -1836,6 +1887,7 @@ def examiner_complete_slot(slot_id):
 
 @app.route('/student/exams', methods=['GET'])
 @jwt_required()
+@cached_view(60)
 def student_exams():
     student, error = current_student() 
     if error:
@@ -1887,6 +1939,7 @@ def student_exams():
 
 @app.route('/student/exams/<int:exam_id>', methods=['GET'])
 @jwt_required()
+@cached_view(60)
 def get_student_exam(exam_id):
     student, error = current_student() 
     if error:
@@ -1926,6 +1979,7 @@ def get_student_exam(exam_id):
 
 @app.route('/student/exams/<int:exam_id>/slots', methods=['GET'])
 @jwt_required()
+@cached_view(30)
 def get_student_slots(exam_id):
     student, error = current_student() 
     if error:
@@ -1955,6 +2009,7 @@ def get_student_slots(exam_id):
 
 @app.route('/student/slots', methods=['GET'])
 @jwt_required()
+@cached_view(30)
 def get_student_all_slots():
     student, error = current_student()
     if error:
@@ -2234,6 +2289,21 @@ def get_student_result_detail(booking_id):
 
 # ---------------------------------------------- STUDENT: DASHBOARD ----------------------------------------------
 
+@app.route('/student/export', methods=['POST'])
+@jwt_required()
+def student_export():
+    student, error = current_student()
+    if error:
+        return error
+
+    from tasks import export_student_history 
+    try:
+        export_student_history.apply_async(args=[student.student_id], retry=False)
+    except Exception:
+        app.logger.exception('export task could not be queued')
+        return jsonify({'message': 'export service is not available right now, try again later'}), 503
+
+    return jsonify({'message': f'export started, CSV will be emailed to {student.user.email_id}'}), 202
 
 @app.route('/student/dashboard', methods=['GET'])
 @jwt_required()
@@ -2377,6 +2447,7 @@ def admin_update_student_status(student_id):
 
 @app.route('/admin/slots', methods=['GET'])
 @jwt_required()
+@cached_view(30)
 def admin_get_slots():
     _, role = current_identity()
     if role != 'admin':
@@ -2666,13 +2737,3 @@ if __name__ == '__main__':
         seed_data()
     app.run(debug=True)
 
-
-
-
-# ---------------------------------------------- AAGE KE KAAM ----------------------------------------------
-# Redis caching (exam list, slot schedule, rubrics) + cache expiry
-# Celery jobs: daily reminder, monthly report, student CSV export
-# Password hashing: register, login, profile, seed.py, examiner create me EK SAATH (aur User.password ka size badhao)
-# JWT secret environment variable me, token expiry
-# role_required decorator (optional refactor: har route ka role check ek jagah)
-# app.py bahut bada ho jaye to Flask Blueprints me tod do

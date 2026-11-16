@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Monthly Report</title></head>
+<body style="font-family: Arial, sans-serif; color: #222;">
+  <h2>Monthly Exam Report - {{ month_label }}</h2>
+  <table cellpadding="8" cellspacing="0" border="1" style="border-collapse: collapse; border-color: #ddd;">
+    <tr><td>Bookings made</td><td><strong>{{ summary.bookings_total }}</strong></td></tr>
+    <tr><td>&nbsp;&nbsp;active / completed</td><td>{{ summary.bookings_active }}</td></tr>
+    <tr><td>&nbsp;&nbsp;cancelled</td><td>{{ summary.bookings_cancelled }}</td></tr>
+    <tr><td>Evaluations done</td><td><strong>{{ summary.evaluations_total }}</strong></td></tr>
+    <tr><td>&nbsp;&nbsp;results published</td><td>{{ summary.evaluations_published }}</td></tr>
+    <tr><td>Average score</td><td>{% if summary.overall_avg is not none %}{{ summary.overall_avg }}%{% else %}-{% endif %}</td></tr>
+    <tr><td>Active students (now)</td><td>{{ summary.active_students }}</td></tr>
+    <tr><td>Total exams (now)</td><td>{{ summary.exams_total }}</td></tr>
+  </table>
+  <h3>Exam-wise activity</h3>
+  {% if exams %}
+  <table cellpadding="8" cellspacing="0" border="1" style="border-collapse: collapse; border-color: #ddd;">
+    <tr style="background:#f3f4f6; text-align:left;">
+      <th>Exam</th><th>Course</th><th>Status</th><th>Bookings</th><th>Evaluated</th><th>Avg score</th></tr>
+    {% for e in exams %}
+    <tr><td>{{ e.exam_name }}</td><td>{{ e.course_id }}</td><td>{{ e.status }}</td>
+        <td>{{ e.bookings }}</td><td>{{ e.evaluated }}</td>
+        <td>{% if e.avg_percentage is not none %}{{ e.avg_percentage }}%{% else %}-{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p>No activity in this month.</p>{% endif %}
+</body></html>

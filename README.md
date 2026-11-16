@@ -51,34 +51,18 @@ The API runs at `http://127.0.0.1:5000`. On the first start it creates `instance
 Requires Node.js `^22.18.0` or `>=24.12.0`.
 
 ```bash
+
 cd frontend
 npm install
 npm run dev
-```
 
-## Demo accounts (seed data)
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | `admin@example.com` | `admin123` |
-| Examiner | `prof_sharma@example.com`, `prof_verma@example.com`, `prof_gupta@example.com` | `exam123` |
-| Student | `student01@example.com` to `student10@example.com` | `student123` |
+# evirment setups
+python3 -m venv env
+ & "f:\wallpaper\New folder\env\Scripts\Activate.ps1"pip install Flask Flask-SQLAlchemy Flask-JWT-Extended 
 
-Seed data: 3 courses (BCA, BBA, MCA), 3 examiners, 10 students, 3 exams, 4 slots, 10 bookings and 5 evaluations. There is exactly one admin, and there is no admin registration.
 
-## Using the API
-
-Log in, then send the token on every protected request.
-
-```http
-POST /login
-{ "email_id": "admin@example.com", "password": "admin123" }
-
-GET /admin/dashboard
-Authorization: Bearer <token>
-```
-
-Errors always return JSON with a `message` field. Status codes: `400` invalid input, `401` missing or invalid token, `403` wrong role or inactive account, `404` not found, `409` conflict with a business rule.
+'''Errors always return JSON with a `message` field. Status codes: `400` invalid input, `401` missing or invalid token, `403` wrong role or inactive account, `404` not found, `409` conflict with a business rule.'''
 
 ## Features by role
 
@@ -146,17 +130,3 @@ Examination-Management-Portal/
 │   └── src/
 └── README.md
 ```
-
-## Known limitations (development build)
-
-- Passwords are stored as plain text and the JWT secret is hard-coded; hashing, an environment-based secret and token expiry are planned.
-- Redis caching and Celery jobs are not implemented yet.
-- Slot and booking windows are controlled by the exam status set by the admin; the date fields are stored and validated but are not yet used to open or close windows automatically.
-
-## Roadmap
-
-1. Vue frontend: login and register, student, examiner and admin screens
-2. Redis caching for exams, schedules and rubrics, with expiry
-3. Celery jobs: daily exam reminder, monthly report, student CSV export
-4. Password hashing, JWT secret and expiry
-5. Chart.js analytics, validation polish, responsive UI

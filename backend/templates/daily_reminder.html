@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Exam Reminder</title></head>
+<body style="font-family: Arial, sans-serif; color: #222;">
+  <p>Hello {{ name }},</p>
+  <p>This is a reminder for your upcoming exam{{ 's' if exams|length > 1 else '' }}:</p>
+  <table cellpadding="8" cellspacing="0" border="1" style="border-collapse: collapse; border-color: #ddd;">
+    <tr style="background:#f3f4f6; text-align:left;">
+      <th>When</th><th>Exam</th><th>Type / Mode</th><th>Time</th><th>Examiner</th><th>Venue / Link</th></tr>
+    {% for e in exams %}
+    <tr><td><strong>{{ e.when }}</strong></td><td>{{ e.exam_name }}</td>
+        <td>{{ e.exam_type }} / {{ e.exam_mode }}</td><td>{{ e.start }} to {{ e.end }}</td>
+        <td>{{ e.examiner }}</td><td>{{ e.place }}</td></tr>
+    {% endfor %}
+  </table>
+  <p>Please be ready 10 minutes before your slot. All the best!</p>
+</body></html>
