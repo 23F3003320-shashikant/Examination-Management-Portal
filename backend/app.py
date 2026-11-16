@@ -228,7 +228,7 @@ def login():
 
     user = User.query.filter_by(email_id=email_id).first()
 
-    if not user or check_password_hash(user.password, password):
+    if not user or not check_password_hash(user.password, password):
         return jsonify({"message": "invalid email or password"}), 401
     if user.role == 'student' and user.student and user.student.status != 'active':
         return jsonify({'message': 'account is inactive'}), 403
