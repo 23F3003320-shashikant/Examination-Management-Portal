@@ -7,6 +7,9 @@
         <MessageBox v-bind:text="message" v-bind:error="isError" />
 
         <SectionCard title="My Bookings">
+            <button class="btn" v-bind:disabled="exporting" v-on:click="exportHistory">
+                {{ exporting ? 'Sending...' : 'Export History (CSV)' }}
+            </button>
             <DataTable v-bind:columns="columns" v-bind:rows="rows">
                 <template v-slot:actions="{ row }">
                     <button
@@ -42,6 +45,7 @@ import MessageBox from '../components/common/MessageBox.vue'
 import ConfirmDialog from '../components/forms/ConfirmDialog.vue'
 
 const rows = ref([])
+const exporting = ref(false)
 const message = ref('')
 const isError = ref(false)
 const cancelId = ref(null)
@@ -78,6 +82,17 @@ const cancelBooking = async () => {
         showMessage(errorMessage(error), true)
     }
     cancelId.value = null
+}
+
+const exportHistory = async () => {
+    exporting.value = true
+    try {
+        const response = await api.post('/student/export')
+        showMessage(response.data.message)
+    } catch (error) {
+        showMessage(errorMessage(error), true)
+    }
+    exporting.value = false
 }
 
 onMounted(fetchBookings)

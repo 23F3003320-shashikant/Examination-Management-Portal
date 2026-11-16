@@ -64,11 +64,13 @@ python3 -m venv env
 Run
 python app.py
 redis-server
-celery -A celery_worker.celery_app worker --loglevel=info
+celery -A celery_worker.celery_app worker --loglevel=info -P solo
 celery -A celery_worker.celery_app beat --loglevel=info
 ~/MailHog
 
 http://localhost:8025
+python -c "from tasks import send_monthly_report; send_monthly_report.delay(2026, 10)"
+for mail check
 
 '''Errors always return JSON with a `message` field. Status codes: `400` invalid input, `401` missing or invalid token, `403` wrong role or inactive account, `404` not found, `409` conflict with a business rule.'''
 

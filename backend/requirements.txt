@@ -4,4 +4,4 @@ Flask-JWT-Extended
 Flask-CORS
 Flask-Caching
 celery[redis]
-redis
+redis>=6.1,<7

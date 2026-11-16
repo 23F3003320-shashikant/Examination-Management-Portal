@@ -19,13 +19,15 @@ celery_app.Task = FlaskTask
 celery_app.conf.timezone = 'Asia/Kolkata'
 celery_app.conf.broker_connection_retry_on_startup = True
 
+TEST_MODE = False
+
 celery_app.conf.beat_schedule = {
     'daily-exam-reminder': {
         'task': 'tasks.send_daily_reminder',
-        'schedule': crontab(minute=4),
+        'schedule': crontab() if TEST_MODE else crontab(hour=8, minute=0),
     },
     'monthly-exam-report': {
         'task': 'tasks.send_monthly_report',
-        'schedule': crontab(hour=1, minute=0, day_of_month=1),
+        'schedule': crontab() if TEST_MODE else crontab(hour=1, minute=0, day_of_month=1),
     },
 }
