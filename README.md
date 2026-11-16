@@ -59,8 +59,16 @@ npm run dev
 
 # evirment setups
 python3 -m venv env
- & "f:\wallpaper\New folder\env\Scripts\Activate.ps1"pip install Flask Flask-SQLAlchemy Flask-JWT-Extended 
+ & "f:\wallpaper\New folder\env\Scripts\Activate.ps1" install Flask Flask-SQLAlchemy Flask-JWT-Extended 
 
+Run
+python app.py
+redis-server
+celery -A celery_worker.celery_app worker --loglevel=info
+celery -A celery_worker.celery_app beat --loglevel=info
+~/MailHog
+
+http://localhost:8025
 
 '''Errors always return JSON with a `message` field. Status codes: `400` invalid input, `401` missing or invalid token, `403` wrong role or inactive account, `404` not found, `409` conflict with a business rule.'''
 

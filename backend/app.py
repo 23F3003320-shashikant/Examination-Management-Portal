@@ -11,7 +11,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 from flask_caching import Cache
 from sqlalchemy.exc import IntegrityError
-import celery_app from celery_worker
+from celery_worker import celery_app 
 
 from flask_jwt_extended import (
     JWTManager, create_access_token, get_jwt_identity, jwt_required, get_jwt
@@ -31,12 +31,11 @@ if cache_type == 'RedisCache':
         redis.Redis.from_url(CACHE_REDIS_URL, socket_connect_timeout=1).ping()
     except Exception:
         print('WARNING: Redis is not running, so caching is turned OFF. Start Redis to enable it.')
-    cache_type = 'NullCsche'
-
+        cache_type = 'NullCache'
 
 app.config['CACHE_TYPE'] = cache_type
 app.config['CACHE_REDIS_URL'] = CACHE_REDIS_URL
-app.config['CACHE_DEFULT_TIMEOUT'] = 60
+app.config['CACHE_DEFAULT_TIMEOUT'] = 60
 app.config['CACHE_KEY_PREFIX'] = 'emp_'
 
 
