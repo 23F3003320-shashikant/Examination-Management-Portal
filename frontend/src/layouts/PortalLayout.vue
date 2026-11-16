@@ -53,7 +53,8 @@ const menus ={
         { name: 'Exams', path: '/admin/exams'},
         { name: 'Exam Slots', path: '/admin/slots'},
         { name: 'Bookings', path: '/admin/bookings'},
-        { name: 'Profile', path: '/admin/profile' }
+        { name: 'Profile', path: '/admin/profile' },
+        { name: 'Centers', path: '/admin/centers'},
     ],
     examiner: [
         { name: 'Dashboard', path: '/examiner/dashboard'},

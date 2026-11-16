@@ -19,7 +19,13 @@
                         placeholder="Select exam"
                     />
                     <p v-else class="muted">Exam: <b>{{ editingExamName }}</b> (exam change nahi ho sakta)</p>
-
+                    <FormSelect
+                        label="Exam Center (offline exams)"
+                        name="center_id"
+                        v-model="form.center_id"
+                        v-bind:options="centerOptions"
+                        placeholder="Select center"
+                    />
                     <FormInput label="Maximum Students" name="maximum_students" type="number" v-model="form.maximum_students" />
                     <FormInput label="Start Time" name="slot_start_time" type="datetime-local" v-model="form.slot_start_time" />
                     <FormInput label="End Time" name="slot_end_time" type="datetime-local" v-model="form.slot_end_time" />
@@ -96,7 +102,9 @@ const editingExamName = ref('')
 
 const columns = ['Slot ID', 'Exam', 'Start', 'End', 'Booked', 'Status', 'Actions']
 
-const emptyForm = { exam_id: '', slot_start_time: '', slot_end_time: '', maximum_students: '', meeting_link: '' }
+const centers = ref([])
+const emptyForm = { exam_id: '', center_id: '', slot_start_time: '', slot_end_time: '', maximum_students: '', meeting_link: '' }
+
 const form = ref({ ...emptyForm })
 
 const examOptions = computed(() =>
@@ -104,6 +112,18 @@ const examOptions = computed(() =>
         .filter(e => e.status === 'Slot Creation')
         .map(e => ({ value: e.exam_id, label: e.exam_name }))
 )
+const centerOptions = computed(() =>
+    centers.value.map(c => ({ value: c.center_id, label: `${c.center_name} (capacity ${c.capacity})` }))
+)
+
+const fetchCenters = async () => {
+    try {
+        const response = await api.get('/examiner/centers')
+        centers.value = response.data.centers
+    } catch (error) {
+        showMessage(errorMessage(error), true)
+    }
+}
 
 const showMessage = (text, error = false) => {
     message.value = text
@@ -150,10 +170,10 @@ const startEdit = (row) => {
     editingExamName.value = row.Exam
     form.value = {
         exam_id: row.examId,
-        // datetime-local ko 'YYYY-MM-DDTHH:mm' chahiye
         slot_start_time: row.rawStart.slice(0, 16),
         slot_end_time: row.rawEnd.slice(0, 16),
         maximum_students: row.maxStudents,
+        center_id: '',
         meeting_link: ''
     }
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -174,6 +194,7 @@ const saveSlot = async () => {
             }
 
             if (form.value.meeting_link) payload.meeting_link = form.value.meeting_link
+            if (form.value.center_id) payload.center_id = form.value.center_id
 
             await api.put(`/examiner/slots/${editingId.value}`, payload)
             showMessage('Slot updated')
@@ -213,5 +234,6 @@ const deleteSlot = async () => {
 onMounted(() => {
     fetchExams()
     fetchSlots()
+    fetchCenters()
 })
 </script>

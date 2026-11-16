@@ -2727,7 +2727,220 @@ def admin_publish_results(exam_id):
 
     return jsonify({'message': 'results published successfully', 'published_count': len(evaluations)}), 200
 
+# ---------------------------------------------- ADMIN: EXAM CENTERS ----------------------------------------------
+
+def center_json(c):
+    return {
+        'center_id': c.center_id,
+        'center_name': c.center_name,
+        'address': c.address,
+        'capacity': c.capacity,
+        'status': c.status,
+        'total_slots': len(c.slots)
+    }
+
+
+def parse_capacity(value):
+    try:
+        capacity = int(value)
+    except (TypeError, ValueError):
+        return None
+    return capacity if capacity > 0 else None
+
+
+@app.route('/admin/centers', methods=['GET'])
+@jwt_required()
+def admin_get_centers():
+    _, role = current_identity()
+    if role != 'admin':
+        return jsonify({'message': 'only admin access'}), 403
+
+    search = request.args.get('search', '').strip()
+    status = request.args.get('status', '').strip()
+    query = ExamCenter.query
+    if search:
+        like = f'%{search}%'
+        query = query.filter(ExamCenter.center_name.ilike(like) | ExamCenter.address.ilike(like))
+    if status:
+        query = query.filter_by(status=status)
+
+    centers = query.order_by(ExamCenter.center_name).all()
+    return jsonify({'total_centers': len(centers), 'centers': [center_json(c) for c in centers]}), 200
+
+
+@app.route('/admin/centers', methods=['POST'])
+@jwt_required()
+def admin_create_center():
+    _, role = current_identity()
+    if role != 'admin':
+        return jsonify({'message': 'only admin access'}), 403
+
+    data = request.get_json(silent=True) or {}
+    center_name = (data.get('center_name') or '').strip()
+    address = (data.get('address') or '').strip()
+    capacity = parse_capacity(data.get('capacity'))
+
+    if not center_name or not address:
+        return jsonify({'message': 'center_name and address are required'}), 400
+    if len(center_name) > 100 or len(address) > 255:
+        return jsonify({'message': 'center_name max 100 and address max 255 characters'}), 400
+    if capacity is None:
+        return jsonify({'message': 'capacity must be a positive number'}), 400
+    if ExamCenter.query.filter(db.func.lower(ExamCenter.center_name) == center_name.lower()).first():
+        return jsonify({'message': 'center with this name already exists'}), 409
+
+    center = ExamCenter(center_name=center_name, address=address, capacity=capacity)
+    try:
+        db.session.add(center)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return jsonify({'message': 'could not create center'}), 500
+
+    return jsonify({'message': 'center created', 'center': center_json(center)}), 201
+
+
+@app.route('/admin/centers/<int:center_id>', methods=['PUT'])
+@jwt_required()
+def admin_update_center(center_id):
+    _, role = current_identity()
+    if role != 'admin':
+        return jsonify({'message': 'only admin access'}), 403
+
+    center = ExamCenter.query.get(center_id)
+    if not center:
+        return jsonify({'message': 'center not found'}), 404
+
+    data = request.get_json(silent=True) or {}
+    center_name = (data.get('center_name', center.center_name) or '').strip()
+    address = (data.get('address', center.address) or '').strip()
+    capacity = parse_capacity(data.get('capacity', center.capacity))
+    status = data.get('status', center.status)
+
+    if not center_name or not address:
+        return jsonify({'message': 'center_name and address cannot be empty'}), 400
+    if len(center_name) > 100 or len(address) > 255:
+        return jsonify({'message': 'center_name max 100 and address max 255 characters'}), 400
+    if capacity is None:
+        return jsonify({'message': 'capacity must be a positive number'}), 400
+    if status not in ('active', 'inactive'):
+        return jsonify({'message': 'status must be active or inactive'}), 400
+
+    duplicate = ExamCenter.query.filter(db.func.lower(ExamCenter.center_name) == center_name.lower(),
+                                        ExamCenter.center_id != center_id).first()
+    if duplicate:
+        return jsonify({'message': 'center with this name already exists'}), 409
+
+    biggest = max((s.maximum_students for s in center.slots), default=0)
+    if capacity < biggest:
+        return jsonify({'message': f'capacity cannot be less than {biggest}, an existing slot already uses it'}), 409
+
+    center.center_name, center.address, center.capacity, center.status = center_name, address, capacity, status
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return jsonify({'message': 'could not update center'}), 500
+
+    return jsonify({'message': 'center updated', 'center': center_json(center)}), 200
+
+
+@app.route('/admin/centers/<int:center_id>', methods=['DELETE'])
+@jwt_required()
+def admin_delete_center(center_id):
+    _, role = current_identity()
+    if role != 'admin':
+        return jsonify({'message': 'only admin access'}), 403
+
+    center = ExamCenter.query.get(center_id)
+    if not center:
+        return jsonify({'message': 'center not found'}), 404
+
+    try:
+        if center.slots:
+            center.status = 'inactive'
+            db.session.commit()
+            return jsonify({'message': 'center has slots, so it was set to inactive instead of deleted'}), 200
+        db.session.delete(center)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return jsonify({'message': 'could not delete center'}), 500
+
+    return jsonify({'message': 'center deleted successfully'}), 200
+
+
+@app.route('/examiner/centers', methods=['GET'])
+@jwt_required()
+def examiner_get_centers():
+    examiner, error = current_examiner()
+    if error:
+        return error
+    centers = ExamCenter.query.filter_by(status='active').order_by(ExamCenter.center_name).all()
+    return jsonify({'centers': [{'center_id': c.center_id, 'center_name': c.center_name,
+                                 'capacity': c.capacity} for c in centers]}), 200
+
 # ---------------------------------------------- ADMIN: REPORTS ----------------------------------------------
+@app.route('/admin/reports', methods=['GET'])
+@jwt_required()
+@cached_view(60)
+def admin_reports():
+    _, role = current_identity()
+    if role != 'admin':
+        return jsonify({'message': 'only admin can access'}), 403
+
+    booking_status = dict(db.session.query(Booking.status, db.func.count(Booking.booking_id))
+                          .group_by(Booking.status).all())
+    exam_status = dict(db.session.query(ExamDetails.status, db.func.count(ExamDetails.exam_id))
+                       .group_by(ExamDetails.status).all())
+
+    exam_rows = []
+    for exam in ExamDetails.query.order_by(ExamDetails.exam_name).all():
+        bookings = Booking.query.filter(Booking.exam_id == exam.exam_id, Booking.status != 'cancelled').count()
+        scores = [ev.total_marks for ev in Evaluation.query
+                  .join(Booking, Evaluation.booking_id == Booking.booking_id)
+                  .filter(Booking.exam_id == exam.exam_id, Evaluation.status.in_(['completed', 'published'])).all()]
+        average = round(sum(scores) / len(scores) / exam.max_marks * 100, 1) if scores and exam.max_marks else None
+        exam_rows.append({
+            'exam_name': exam.exam_name,
+            'bookings': bookings,
+            'evaluated': len(scores),
+            'average_percentage': average
+        })
+
+    today = datetime.now()
+    months = []
+    year, month = today.year, today.month
+    for _ in range(6):
+        months.append((year, month))
+        month -= 1
+        if month == 0:
+            year, month = year - 1, 12
+    months.reverse()
+    monthly = {key: 0 for key in months}
+    for (booking_date,) in db.session.query(Booking.booking_date).all():
+        key = (booking_date.year, booking_date.month)
+        if key in monthly:
+            monthly[key] += 1
+
+    course_rows = (db.session.query(Course.course_name, db.func.count(Student.student_id))
+                   .outerjoin(Student, Student.course_id == Course.course_id)
+                   .group_by(Course.course_id).order_by(Course.course_name).all())
+
+    return jsonify({
+        'booking_status': booking_status,
+        'exam_status': exam_status,
+        'exams': exam_rows,
+        'monthly_bookings': {
+            'labels': [datetime(y, m, 1).strftime('%b %Y') for y, m in months],
+            'values': [monthly[key] for key in months]
+        },
+        'students_by_course': {
+            'labels': [name for name, _ in course_rows],
+            'values': [count for _, count in course_rows]
+        }
+    }), 200
+
 
 
 if __name__ == '__main__':
