@@ -60,14 +60,14 @@ const menus ={
         {name: 'My Exams', path: '/examiner/exams'},
         {name: 'Slots', path: '/examiner/slots'},
         {name: 'Bookings', path: '/examiner/bookings'},
-        {name: 'Profile', path: 'examiner/profile'}
+        {name: 'Profile', path: '/examiner/profile'}
     ],
     student: [
         {name: 'Home', path: '/student/dashboard'},
         {name: 'Exams', path: '/student/exams'},
         {name: 'Slots', path: '/student/slots'},
         {name: 'History', path: '/student/history'},
-        {name: 'Results', path: '/student/history'},
+        {name: 'Results', path: '/student/results'},
         {name: 'Profile', path: '/student/profile'}
     ]
 }

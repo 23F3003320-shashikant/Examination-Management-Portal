@@ -13,16 +13,17 @@ api.interceptors.request.use((config) => {
     return config
 })
 
-api.interceptors.request.use(
+api.interceptors.response.use(
     (response) => response,
     (error) => {
         const status = error.response?.status
         const isLoginCall = error.config?.url === '/login'
-        if ((status === 401 || status ===422) && !isLoginCall) {
+        if ((status === 401 || status === 422) && !isLoginCall) {
             localStorage.removeItem('token')
             localStorage.removeItem('role')
             window.location.href = '/login'
         }
+        return Promise.reject(error)
     }
 )
 
