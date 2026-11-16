@@ -16,6 +16,8 @@ from flask_jwt_extended import (
     JWTManager, create_access_token, get_jwt_identity, jwt_required, get_jwt
 )
 
+from werkzeug.security import check_password_hash
+
 
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
@@ -226,7 +228,7 @@ def login():
 
     user = User.query.filter_by(email_id=email_id).first()
 
-    if not user or user.password != password:
+    if not user or check_password_hash(user.password, password):
         return jsonify({"message": "invalid email or password"}), 401
     if user.role == 'student' and user.student and user.student.status != 'active':
         return jsonify({'message': 'account is inactive'}), 403

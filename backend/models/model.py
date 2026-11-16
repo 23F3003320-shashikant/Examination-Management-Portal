@@ -1,5 +1,6 @@
 ﻿from flask_sqlalchemy import SQLAlchemy
-
+from werkzeug.security import generate_password_hash
+from sqlalchemy.orm import validates
 
 db = SQLAlchemy()
 
@@ -11,7 +12,11 @@ class User(db.Model):
     username = db.Column(db.String(80), unique=True, nullable=False)
     email_id = db.Column(db.String(120), unique=True, nullable=False)
     role = db.Column(db.String(20), nullable=False, default='student')
-    password=db.Column(db.String(20), nullable=False)
+    password=db.Column(db.String(225), nullable=False)
+
+    @validates('password')
+    def hash_password(self, key, password):
+        return generate_password_hash(password)
 
     examiner = db.relationship('Examiner', back_populates='user', uselist=False)
     student = db.relationship('Student', back_populates='user', uselist=False)
