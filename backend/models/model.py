@@ -108,7 +108,7 @@ class ExamDetails(db.Model):
     slot_created_end = db.Column(db.DateTime, nullable=False)
     slot_booking_start = db.Column(db.DateTime, nullable=False)
     slot_booking_end = db.Column(db.DateTime, nullable=False)
-
+    instructions = db.Column(db.Text, nullable=True)
     course = db.relationship('Course', back_populates='exams')
     rubrics = db.relationship('ExamRubric', back_populates='exam')
     slots = db.relationship('ExamSlot', back_populates='exam')

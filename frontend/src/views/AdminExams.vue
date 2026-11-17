@@ -16,7 +16,7 @@
                     <FormInput label="Duration (minutes)" name="duration" type="number" v-model="form.duration" />
                     <FormInput label="Max Marks" name="max_marks" type="number" v-model="form.max_marks" />
                     <FormInput label="Weighted Marks" name="weighted_marks" type="number" v-model="form.weighted_marks" />
-                    <div></div>
+                    <FormInput label="Instructions" name="instructions" v-model="form.instructions" placeholder="e.g. Carry ID card" />
                     <FormInput label="Slot Creation Start" name="slot_created_start" type="datetime-local" v-model="form.slot_created_start" />
                     <FormInput label="Slot Creation End" name="slot_created_end" type="datetime-local" v-model="form.slot_created_end" />
                     <FormInput label="Booking Start" name="slot_booking_start" type="datetime-local" v-model="form.slot_booking_start" />
@@ -90,7 +90,7 @@ courses.value.filter(c => c.status === 'active').map(
 
 const emptyForm = {
     course_id: '', exam_name: '', exam_type: '', exam_mode: '',
-    duration: '', max_marks: '', weighted_marks: '',
+    duration: '', max_marks: '', weighted_marks: '', instructions: '',
     slot_created_start: '', slot_created_end: '', slot_booking_start: '', slot_booking_end: ''
 }
 

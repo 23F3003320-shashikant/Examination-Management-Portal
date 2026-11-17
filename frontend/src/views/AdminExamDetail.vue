@@ -17,6 +17,7 @@
                 <p><b>Booking:</b> {{ formatDate(exam.slot_booking_start) }} to {{ formatDate(exam.slot_booking_end) }}</p>
                 <p><b>Slots / Bookings:</b> {{ exam.total_slots }} / {{ exam.total_bookings }}</p>
                 <p><b>Status:</b> <StatusBadge v-if="exam.status" v-bind:status="exam.status" /></p>
+                <p><b>Instructions:</b> {{ exam.instructions || '-' }}</p>
             </div>
 
             <div class="toolbar" style="margin-top: 16px; margin-bottom: 0;">
@@ -45,6 +46,8 @@
                     <FormSelect label="Exam Mode" name="exam_mode" v-model="examForm.exam_mode" v-bind:options="modeOptions" />
                     <FormInput label="Duration (minutes)" name="duration" type="number" v-model="examForm.duration" />
                     <FormInput label="Weighted Marks" name="weighted_marks" type="number" v-model="examForm.weighted_marks" />
+                    <FormInput label="Instructions" name="Instructions" type="text" v-model="examForm.instructions" />
+                    
 
                     <template v-if="!locked">
                         <FormInput label="Max Marks" name="max_marks" type="number" v-model="examForm.max_marks" />
@@ -221,6 +224,7 @@ const startEditExam = () => {
         exam_name: e.exam_name,
         exam_type: e.exam_type,
         exam_mode: e.exam_mode,
+        instructions: e.instructions || '',
         duration: e.duration,
         weighted_marks: e.weighted_marks,
         max_marks: e.max_marks,
@@ -238,6 +242,7 @@ const saveExam = async () => {
         exam_name: f.exam_name,
         exam_type: f.exam_type,
         exam_mode: f.exam_mode,
+        instructions: f.instructions,
         duration: f.duration,
         weighted_marks: f.weighted_marks
     }

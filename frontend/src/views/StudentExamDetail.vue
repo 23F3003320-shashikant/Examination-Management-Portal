@@ -14,6 +14,7 @@
                 <p><b>Booking:</b> {{ formatDate(exam.booking_start) }} to {{ formatDate(exam.booking_end) }}</p>
                 <p><b>Status:</b> <StatusBadge v-if="exam.status" v-bind:status="exam.status" /></p>
                 <p v-if="exam.already_booked"><b>Aapne is exam ka slot book kar liya hai.</b></p>
+                <p v-if="exam.instructions"><b>Instructions:</b> {{ exam.instructions }}</p>
             </div>
 
             <div class="toolbar" style="margin-top: 16px; margin-bottom: 0;">

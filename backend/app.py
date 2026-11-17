@@ -617,6 +617,10 @@ def create_exams():
     duration = data.get('duration')
     max_marks = data.get('max_marks')
     weighted_marks = data.get('weighted_marks')
+    instructions = (data.get('instructions') or '').strip()
+    
+    if len(instructions) > 1000:
+        return jsonify({'message': 'instructions must be 1000 characters or less'}), 400
 
     slot_created_start = data.get('slot_created_start')
     slot_created_end = data.get('slot_created_end')
@@ -714,6 +718,7 @@ def get_exam_details(exam_id):
         'exam_name': exam.exam_name,
         'exam_type': exam.exam_type,
         'exam_mode': exam.exam_mode,
+        'instructions': exam.instructions,
         'status': exam.status,
         'duration': exam.duration,
         'max_marks': exam.max_marks,
@@ -745,6 +750,10 @@ def update_exam(exam_id):
     exam_name = (data.get('exam_name') or exam.exam_name).strip()
     exam_type = data.get('exam_type', exam.exam_type)
     exam_mode = data.get('exam_mode', exam.exam_mode)
+    instructions = (data.get('instructions', exam.instructions) or '').strip() or None
+
+    if len(instructions) > 1000:
+        return jsonify({'message': 'instructions must be 1000 characters or less'}), 400
 
     if exam_type not in ('Viva', 'Practical', 'Project Demo', 'Assessment'):
         return jsonify({'message': 'invalid exam_type'}), 400
@@ -787,6 +796,7 @@ def update_exam(exam_id):
     exam.exam_name = exam_name
     exam.exam_type = exam_type
     exam.exam_mode = exam_mode
+    exam.instructions = instructions
     exam.duration = duration
     exam.max_marks = max_marks
     exam.weighted_marks = weighted_marks
@@ -1366,6 +1376,34 @@ def examiner_exams():
 
     return jsonify({'total_exams': len(exams), 'exams': exams}), 200
 
+@app.route('/examiner/exams/<int:exam_id>/status', methods=['PUT'])
+@jwt_required()
+def examiner_update_exam_status(exam_id):
+    examiner, error = current_examiner()
+    if error:
+        return error
+
+    exam = ExamDetails.query.get(exam_id)
+    if not exam or not any(link.exam_id == exam.exam_id for link in examiner.assigned_exams):
+        return jsonify({'message': 'exam not found'}), 404
+
+    data = request.get_json(silent=True) or {}
+    if data.get('status') != 'Completed':
+        return jsonify({'message': 'examiner can only mark an exam as Completed'}), 400
+    if exam.status != 'Closed':
+        return jsonify({'message': f'exam must be Closed first, current status is {exam.status}'}), 409
+
+    pending = [b for b in exam.bookings if b.status == 'booked']
+    if pending:
+        return jsonify({'message': f'{len(pending)} evaluations are still pending'}), 409
+
+    exam.status = 'Completed'
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return jsonify({'message': 'could not update status'}), 500
+    return jsonify({'message': 'exam marked as completed', 'status': exam.status}), 200
 
 # ---------------------------------------------- EXAMINER:RUBRICS ----------------------------------------------
 
@@ -1449,7 +1487,10 @@ def examiner_create_slot():
 
     if exam.status != 'Slot Creation':
         return jsonify({'message': 'slots can be created only when exam status is Slot Creation'}), 409
-
+    
+    if not (exam.slot_created_start <= datetime.now() <= exam.slot_created_end):
+        return jsonify({'message': 'slot creation period is not active for this exam'}), 409
+    
     if exam.exam_mode == 'online' and not meeting_link:
         return jsonify({'message': 'meeting_link is required for online exams'}), 400
     
@@ -1965,6 +2006,7 @@ def get_student_exam(exam_id):
                     'exam_name': exam.exam_name,
                     'exam_type': exam.exam_type,
                     'exam_mode': exam.exam_mode,
+                    'instructions': exam.instructions,
                     'status': exam.status,
                     'duration':exam.duration,
                     'max_marks': exam.max_marks,
@@ -2083,6 +2125,10 @@ def create_booking():
    
     if exam.status != 'Booking Open':
         return jsonify({'message': 'booking is not open for this exam'}), 409
+
+    right_now = datetime.now()
+    if right_now < exam.slot_booking_start or right_now > exam.slot_booking_end:
+        return jsonify({'message': 'booking period is not active for this exam'}), 409
     
     if slot.status != 'available':
         return jsonify({'message': f'slot is {slot.status}'}), 409

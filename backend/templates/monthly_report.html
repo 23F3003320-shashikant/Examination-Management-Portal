@@ -3,6 +3,10 @@
 <body style="font-family: Arial, sans-serif; color: #222;">
   <h2>Monthly Exam Report - {{ month_label }}</h2>
   <table cellpadding="8" cellspacing="0" border="1" style="border-collapse: collapse; border-color: #ddd;">
+    <tr><td>Exams conducted</td><td><strong>{{ summary.exams_conducted }}</strong></td></tr>
+    <tr><td>Students evaluated</td><td><strong>{{ summary.students_evaluated }}</strong></td></tr>
+    <tr><td>Completed bookings</td><td><strong>{{ summary.completed_bookings }}</strong></td></tr>
+    <tr><td>Pending evaluations</td><td><strong>{{ summary.pending_evaluations }}</strong></td></tr>
     <tr><td>Bookings made</td><td><strong>{{ summary.bookings_total }}</strong></td></tr>
     <tr><td>&nbsp;&nbsp;active / completed</td><td>{{ summary.bookings_active }}</td></tr>
     <tr><td>&nbsp;&nbsp;cancelled</td><td>{{ summary.bookings_cancelled }}</td></tr>
@@ -12,6 +16,15 @@
     <tr><td>Active students (now)</td><td>{{ summary.active_students }}</td></tr>
     <tr><td>Total exams (now)</td><td>{{ summary.exams_total }}</td></tr>
   </table>
+
+  <h3>Most active examiners</h3>
+  {% if top_examiners %}
+  <table cellpadding="8" cellspacing="0" border="1" style="border-collapse: collapse; border-color: #ddd;">
+    <tr style="background:#f3f4f6; text-align:left;"><th>Examiner</th><th>Evaluations</th></tr>
+    {% for t in top_examiners %}<tr><td>{{ t.name }}</td><td>{{ t.evaluations }}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p>No evaluations this month.</p>{% endif %}
+  
   <h3>Exam-wise activity</h3>
   {% if exams %}
   <table cellpadding="8" cellspacing="0" border="1" style="border-collapse: collapse; border-color: #ddd;">

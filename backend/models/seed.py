@@ -1,5 +1,8 @@
 ﻿from datetime import datetime, timedelta
 
+# Run seed_data() inside your Flask application's app_context().
+# Example: with app.app_context(): seed_data()
+
 from models.model import (
     db, User, Examiner, Student, Course, ExamCenter, ExamDetails,
     ExamRubric, ExamSlot, Booking, Evaluation, EvaluationDetail, ExamExaminer,
@@ -181,10 +184,10 @@ def seed_data():
     s_c1 = make_slot(e_slotc, sharma, main_hall, at(30, 10), at(30, 12), 4)
     s_c2 = make_slot(e_slotc, verma, annex_lab, at(30, 14), at(30, 16), 4)
     # Booking Open (offline): one normal slot, one slot of size 1 that becomes FULL
-    s_o1 = make_slot(e_open1, gupta, annex_lab, at(12, 10), at(12, 13), 3)
-    s_o2 = make_slot(e_open1, iyer, seminar, at(12, 14), at(12, 17), 1)
+    s_o1 = make_slot(e_open1, gupta, annex_lab, at(7, 10), at(7, 13), 3)
+    s_o2 = make_slot(e_open1, iyer, seminar, at(7, 14), at(7, 17), 1)
     # Booking Open (online): meeting link, no center
-    s_o3 = make_slot(e_open2, sharma, None, at(11, 15), at(11, 17), 5, link='https://meet.example.com/ml-viva')
+    s_o3 = make_slot(e_open2, sharma, None, at(7, 15), at(7, 17), 5, link='https://meet.example.com/ml-viva')
     # Closed exam (slots were held 2 days ago, grading pending)
     s_k1 = make_slot(e_closed, sharma, main_hall, at(-2, 10), at(-2, 12), 3)
     s_k2 = make_slot(e_closed, verma, main_hall, at(-2, 14), at(-2, 16), 4)
@@ -264,17 +267,37 @@ def seed_data():
         ('student06', e_pub, r_pub, (29, 31, 14), 'Good effort, work on communication.', 'published', at(-60, 17)),
     ]
     evaluations = []
+    evaluation_details = []
+
     for username, exam, rubric_list, marks, remarks, status, when in evaluation_rows:
         booking = bookings[(username, exam.exam_name)]
         assert len(marks) == len(rubric_list), 'one mark per rubric'
-        for m, r in zip(marks, rubric_list):
-            assert 0 <= m <= r.maximum_marks, f'{username}: {m} is above max of {r.criterion_name}'
-        evaluation = Evaluation(booking=booking, student=booking.student, examiner=booking.slot.examiner,
-                                total_marks=float(sum(marks)), remarks=remarks, evaluation_date=when, status=status)
+
+        for mark, rubric in zip(marks, rubric_list):
+            assert 0 <= mark <= rubric.maximum_marks, (
+                f'{username}: {mark} is above max of {rubric.criterion_name}'
+            )
+
+        evaluation = Evaluation(
+            booking=booking,
+            student=booking.student,
+            examiner=booking.slot.examiner,
+            total_marks=float(sum(marks)),
+            remarks=remarks,
+            evaluation_date=when,
+            status=status
+        )
         evaluations.append(evaluation)
-        for m, r in zip(marks, rubric_list):
-            evaluations.append(EvaluationDetail(evaluation=evaluation, rubric=r, marks_obtained=float(m),
-                                                remarks=None))
+
+        for mark, rubric in zip(marks, rubric_list):
+            evaluation_details.append(
+                EvaluationDetail(
+                    evaluation=evaluation,
+                    rubric=rubric,
+                    marks_obtained=float(mark),
+                    remarks=None
+                )
+            )
 
     # =====================================================================
     # SAVE EVERYTHING IN ONE TRANSACTION
@@ -291,23 +314,13 @@ def seed_data():
         db.session.add_all(slots)
         db.session.add_all(bookings.values())
         db.session.add_all(evaluations)
+        db.session.add_all(evaluation_details)
         db.session.commit()
     except Exception:
         db.session.rollback()          # on error nothing is half-saved
         raise
 
-    print('Seed data insert ho gaya.')
-    print('-' * 62)
-    print('DEMO LOGINS')
     print('  Admin    : admin@example.com          / admin123')
     print('  Examiner : prof_sharma@example.com    / exam123   (also prof_verma, prof_gupta, prof_iyer)')
     print('  Student  : student01@example.com      / student123 (student01 ... student18)')
-    print('  Inactive : student19, prof_khan (cannot log in; admin can activate)')
-    print('-' * 62)
-    print('WHAT TO DEMO WITH WHOM')
-    print('  Admin      : Draft exam (add rubrics), Completed exam "Operations Research Viva" -> Publish Results')
-    print('  prof_sharma: "Cloud Computing" slots (Slot Creation); grade student02 in "Web Technologies Viva"')
-    print('  prof_verma : grade student04 / student05 in "Web Technologies Viva"')
-    print('  student09  : book a slot in "Marketing Project Demo" (slot 2 is full, slot 1 has seats)')
-    print('  student13  : book a slot in the online "Machine Learning Viva"')
-    print('  student01  : history, published result and CSV export (has bookings)')
+  

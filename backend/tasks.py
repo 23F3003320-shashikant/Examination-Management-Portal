@@ -6,6 +6,7 @@ from datetime import date, datetime, time, timedelta
 from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from collections import Counter
 
 from flask import render_template
 
@@ -78,6 +79,7 @@ def send_daily_reminder(days_ahead=1):
             'start': fmt_dt(slot.slot_start_time), 'end': fmt_dt(slot.slot_end_time),
             'examiner': slot.examiner.name,
             'place': slot.Meeting_link or (slot.center.center_name if slot.center else '-'),
+            'instructions': booking.exam.instructions or 'Please carry your college ID card and be ready 10 minutes early.',
         })
 
     sent, failed = 0, 0
@@ -134,6 +136,23 @@ def send_monthly_report(year=None, month=None):
     exam_rows.sort(key=lambda r: r['exam_name'])
 
     all_pct = [r['avg_percentage'] for r in exam_rows if r['avg_percentage'] is not None]
+    
+    now = datetime.now()
+    students_evaluated = len({ev.student_id for ev in evaluations})
+    completed_bookings = sum(1 for ev in evaluations if ev.booking.status == 'completed')
+
+    conducted_slots = ExamSlot.query.filter(
+        ExamSlot.slot_start_time >= start, ExamSlot.slot_start_time < end,
+        ExamSlot.slot_start_time < now, ExamSlot.status != 'cancelled').all()
+    exams_conducted = len({s.exam_id for s in conducted_slots})
+
+    pending_evaluations = (db.session.query(Booking)
+                           .join(ExamSlot, Booking.slot_id == ExamSlot.slot_id)
+                           .filter(Booking.status == 'booked', ExamSlot.slot_end_time < now).count())
+
+    top_examiners = [{'name': n, 'evaluations': c}
+                     for n, c in Counter(ev.examiner.name for ev in evaluations).most_common(5)]
+
     summary = {
         'bookings_total': len(bookings),
         'bookings_active': sum(1 for b in bookings if b.status in ('booked', 'completed')),
@@ -143,9 +162,13 @@ def send_monthly_report(year=None, month=None):
         'overall_avg': round(sum(all_pct) / len(all_pct), 1) if all_pct else None,
         'active_students': Student.query.filter_by(status='active').count(),
         'exams_total': ExamDetails.query.count(),
+        'exams_conducted': exams_conducted,
+        'students_evaluated': students_evaluated,
+        'completed_bookings': completed_bookings,
+        'pending_evaluations': pending_evaluations,
     }
     html = render_template('monthly_report.html', month_label=start.strftime('%B %Y'),
-                           summary=summary, exams=exam_rows)
+                           summary=summary, exams=exam_rows, top_examiners=top_examiners)
     send_email(admin.email_id, f'Monthly Exam Report - {start.strftime("%B %Y")}', html, content='html')
     return f'Monthly report for {start.strftime("%B %Y")} sent to admin'
 
@@ -168,18 +191,18 @@ def export_student_history(student_id):
 
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(['Booking ID', 'Exam', 'Exam Type', 'Mode', 'Slot Start', 'Slot End', 'Examiner',
-                     'Booking Status', 'Booked On', 'Result Status', 'Marks Obtained', 'Max Marks', 'Remarks'])
+    writer.writerow(['Student ID', 'Examination Name', 'Course', 'Examination Date', 'Examiner',
+                     'Marks Obtained', 'Max Marks', 'Booking Status', 'Result Status', 'Remarks'])
     published = 0
     for b in bookings:
         ev = b.evaluation
-        show = ev is not None and ev.status == 'published'     # marks sirf publish ke baad
+        show = ev is not None and ev.status == 'published'
         published += 1 if show else 0
         writer.writerow([safe_cell(x) for x in [
-            b.booking_id, b.exam.exam_name, b.exam.exam_type, b.exam.exam_mode,
-            fmt_dt(b.slot.slot_start_time), fmt_dt(b.slot.slot_end_time), b.slot.examiner.name,
-            b.status, fmt_dt(b.booking_date), 'Published' if show else 'Not published',
+            student.student_id, b.exam.exam_name, b.exam.course.course_name,
+            fmt_dt(b.slot.slot_start_time), b.slot.examiner.name,
             ev.total_marks if show else '', b.exam.max_marks if show else '',
+            b.status, 'Published' if show else 'Not published',
             (ev.remarks or '') if show else '']])
 
     filename = f'exam_history_{student.student_id}_{date.today():%Y%m%d}.csv'
