@@ -167,8 +167,8 @@ const handleRegistration = async () => {
             name: name.value,
             username: username.value,
             email_id: email_id.value,
-            course_id:course_id,
-            constact_number:contact_number.value,
+            course_id:course_id.value,
+            contact_number:contact_number.value,
             password: password.value
         })
         router.push('/login')

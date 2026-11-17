@@ -72,9 +72,9 @@ Run each command in its own terminal. Backend commands run inside `backend/` wit
 | What | Command |
 |---|---|
 | Redis | `redis-server` (Windows: WSL, Docker or Memurai) |
-| Mail catcher | `MailHog` (SMTP on `localhost:1025`, web inbox at `http://localhost:8025`) |
+| Mail catcher | `~/MailHog` (SMTP on `localhost:1025`, web inbox at `http://localhost:8025`) |
 | API | `python app.py` |
-| Celery worker | `celery -A celery_worker.celery_app worker --loglevel=info` |
+| Celery worker | `celery -A celery_worker.celery_app worker --loglevel=info -P solo` |
 | Celery Beat | `celery -A celery_worker.celery_app beat --loglevel=info` |
 
 Notes:
@@ -193,7 +193,9 @@ Examination-Management-Portal/
 │       ├── layouts/        # PortalLayout with sidebar
 │       ├── router/
 │       └── api.js          # Axios instance
-└── README.md
+|── README.md
+|____openapi.yaml
+|_____Report.pdf
 ```
 
 ## Notes
