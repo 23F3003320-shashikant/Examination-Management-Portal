@@ -4,11 +4,13 @@
     display: flex;
     min-height: 100vh;
 }
-
 .dashboard-content {
     flex: 1;
     padding: 0;
-    background-color: #f0f5ff;
+    background:
+        radial-gradient(circle at top right, rgba(37, 99, 235, 0.08), transparent 40%),
+        radial-gradient(circle at bottom left, rgba(99, 102, 241, 0.08), transparent 40%),
+        #f0f5ff;
 }
 
 .page-body {
@@ -154,4 +156,36 @@
     text-align: center !important;
     color: #64748b !important;
 }
-    
+
+.dashboard-content {
+    flex: 1;
+    padding: 0;
+    background-color: #f0f5ff;
+    background-position: center;
+    background-size: cover;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+}
+
+[data-role="admin"] .dashboard-content {
+    background-image:
+        linear-gradient(rgba(15, 23, 42, 0.15), rgba(15, 23, 42, 0.15)),
+        url('/images/admin-bg.jpg');
+}
+
+[data-role="examiner"] .dashboard-content {
+    background-image:
+        linear-gradient(rgba(15, 23, 42, 0.15), rgba(15, 23, 42, 0.15)),
+        url('/images/examiner-bg.jpg');
+}
+
+[data-role="student"] .dashboard-content {
+    background-image:
+        linear-gradient(135deg, rgba(49, 46, 129, 0.3), rgba(15, 23, 42, 0.12)),
+        url('/images/student-bg.jpg');
+}
+
+/* Role ke accent colours: baaki components inhe use karenge */
+[data-role="admin"]    { --accent: #2563eb; --accent-2: #4f46e5; }
+[data-role="examiner"] { --accent: #0d9488; --accent-2: #2563eb; }
+[data-role="student"]  { --accent: #4f46e5; --accent-2: #7c3aed; }

@@ -30,12 +30,43 @@ defineProps({
 <style scoped>
 /* Welcome Banner */
 .welcome-banner {
-    background: linear-gradient(135deg, #2563eb, #1e40af);
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--accent, #2563eb), var(--accent-2, #6366f1));
     color: white;
-
     margin: 30px;
-    padding: 30px;
-    border-radius: 12px;
+    padding: 36px 32px;
+    border-radius: 18px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25);
+}
+
+/* Do halke gol shapes, design ke liye */
+.welcome-banner::before,
+.welcome-banner::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.welcome-banner::before {
+    width: 240px;
+    height: 240px;
+    right: -60px;
+    top: -80px;
+}
+
+.welcome-banner::after {
+    width: 160px;
+    height: 160px;
+    right: 120px;
+    bottom: -90px;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.welcome-text {
+    position: relative;
+    z-index: 1;
 }
 
 /* Welcome Text */

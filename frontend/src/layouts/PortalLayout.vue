@@ -1,6 +1,5 @@
 <template>
-    <div class="dashboard-layout">
-
+    <div class="dashboard-layout" v-bind:data-role="role">
         <Sidebar v-bind:menu-items="menu" />
 
         <main class="dashboard-content">

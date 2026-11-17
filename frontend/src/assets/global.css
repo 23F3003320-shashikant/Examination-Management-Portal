@@ -6,12 +6,13 @@
 :root {
     --primary-color: #2563eb;
     --primary-dark: #1e40af;
+    --accent-color: #6366f1;
     --background-color: #f0f5ff;
     --white: #ffffff;
     --text-color: #334155;
     --muted-color: #64748b;
     --border-color: #cbd5e1;
-    --border-radius: 8px;
+    --border-radius: 10px;
 }
 
 /* ==============================
@@ -90,7 +91,7 @@ body {
 .primary-btn {
     width: 100%;
     padding: 13px;
-    background-color: var(--primary-color);
+    background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
     color: var(--white);
     border: none;
     border-radius: var(--border-radius);
@@ -100,7 +101,7 @@ body {
 }
 
 .primary-btn:hover {
-    background-color: var(--primary-dark);
+    background: linear-gradient(135deg, var(--primary-dark), var(--accent-color));
 }
 
 /* ==============================

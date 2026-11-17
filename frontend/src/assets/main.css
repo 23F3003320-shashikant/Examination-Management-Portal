@@ -13,9 +13,9 @@ body {
 
 body {
   display: block;
-  background-color: #ffffff;
+  background-color: #f0f5ff;
   color: #1e293b;
-  font-family: Arial, sans-serif;
+  font-family: 'Inter', Arial, sans-serif;
 }
 
 #app {

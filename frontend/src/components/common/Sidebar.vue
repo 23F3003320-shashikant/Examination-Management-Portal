@@ -52,7 +52,8 @@ defineProps({
 .sidebar {
     width: 240px;
     min-height: 100vh;
-    background-color: #0f172a;
+    background: linear-gradient(180deg, #0f172a, #1e293b);
+    box-shadow: 4px 0 20px rgba(15, 23, 42, 0.15);
     color: white;
 
     display: flex;
@@ -98,11 +99,13 @@ defineProps({
 .sidebar-nav a:hover {
     background-color: #1e293b;
     color: white;
+    transform: translateX(4px);
 }
 
 /* Active Navigation Link */
 .sidebar-nav a.active-link {
-    background-color: #2563eb;
+    background: linear-gradient(90deg, #2563eb, #3b82f6);
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
     color: white;
 }
 

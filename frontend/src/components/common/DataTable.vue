@@ -71,15 +71,34 @@ defineProps({
     overflow-x: auto;
 }
 
-/* Main Table */
 .data-table {
     width: 100%;
     min-width: 500px;
     border-collapse: collapse;
-    background-color: white;
+    background-color: transparent;
 }
-/* Table Header and Data Cells */
-.data-table th,
+
+.data-table th {
+    background-color: #f1f5f9;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.data-table tbody tr {
+    transition: background-color 0.2s;
+}
+
+.data-table tbody tr:hover {
+    background-color: rgba(79, 70, 229, 0.06);
+}
+
+.data-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
 .data-table td {
     padding: 14px 16px;
     text-align: left;
@@ -101,8 +120,12 @@ defineProps({
 }
 
 /* Row Hover */
+.data-table tbody tr {
+    transition: background-color 0.2s;
+}
+
 .data-table tbody tr:hover {
-    background-color: #f8fafc;
+    background-color: #eff6ff;
 }
 
 </style>

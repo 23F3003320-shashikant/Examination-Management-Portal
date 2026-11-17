@@ -50,3 +50,68 @@
         padding: 30px;
     }
 }
+
+/* ===== Auth page background (pure CSS) ===== */
+.page-container {
+    position: relative;
+    background-color: #0f172a; /* image na aaye to ye dikhega */
+    background-image: url('/images/auth-bg.jpg');
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+.page-container::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.88), rgba(30, 58, 138, 0.6));
+}
+
+.auth-card {
+    position: relative;
+    z-index: 1;
+}
+
+.auth-card {
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+    animation: fadeUp 0.6s ease both;
+}
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Left panel gradient */
+.auth-left {
+    background: linear-gradient(160deg, #1e3a8a, #2563eb);
+    color: #ffffff;
+}
+
+.auth-left p {
+    color: #dbeafe;
+}
+
+/* Input focus glow */
+.form-group input,
+.form-group select {
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+}
+
+/* Button hover */
+.primary-btn {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.primary-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4);
+}

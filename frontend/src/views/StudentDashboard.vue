@@ -37,13 +37,13 @@ onMounted( async () => {
 })
 
 const studentStats = computed(() => [
-    { title: 'Avilable Exams', value: data.value.available_exams ?? 0, description: 'Exams open for booking' },
+    { title: 'Available Exams', value: data.value.available_exams ?? 0, description: 'Exams open for booking' },
     { title: 'Available Slots', value: data.value.available_slots ?? 0, description: 'Slots you can book' },
     { title: 'Upcoming Bookings', value: data.value.upcoming_bookings.length, description: 'Slots booked by you' },
     { title: 'Published Results', value: data.value.published_results ?? 0, description: 'Results you can view' }
 ])
 
-const examColumns = ['Exam', 'Slots Time', 'Status']
+const examColumns = ['Exam', 'Slot Time', 'Status']
 
 const upcomingRows = computed(() => 
     data.value.upcoming_bookings.map(b => ({

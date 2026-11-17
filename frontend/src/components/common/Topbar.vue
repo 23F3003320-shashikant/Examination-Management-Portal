@@ -56,15 +56,20 @@ const handleLogout = () => {
 <style scoped>
 /* Main Topbar */
 .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 20px;
 
-    background-color: white;
+    background-color: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(12px);
     padding: 18px 30px;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid rgba(226, 232, 240, 0.8);
 }
+
 
 /* Welcome Message */
 .topbar-welcome h2 {
@@ -97,17 +102,19 @@ const handleLogout = () => {
 
 /* Logout Button */
 .logout-btn {
-    background-color: #2563eb;
+    background: linear-gradient(135deg, var(--accent, #2563eb), var(--accent-2, #6366f1));
     color: white;
     border: none;
-    border-radius: 8px;
+    border-radius: 10px;
     padding: 10px 18px;
+    font-weight: 600;
     cursor: pointer;
-    transition: 0.3s;
+    transition: transform 0.2s, box-shadow 0.2s;
 }
 
 .logout-btn:hover {
-    background-color: #1e40af;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
 }
 
 /* Responsive Design */

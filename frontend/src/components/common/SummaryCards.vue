@@ -30,26 +30,49 @@ defineProps({
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 20px;
+    transition: transform 0.25s, box-shadow 0.25s;
 }
 
 /* Individual Card */
 .summary-card {
-    background-color: white;
-    padding: 22px;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    position: relative;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    padding: 22px 22px 22px 26px;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    transition: transform 0.25s, box-shadow 0.25s;
 }
 
-/* Card Title */
+/* Left side ki rangeen patti */
+.summary-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    background: linear-gradient(180deg, var(--accent, #2563eb), var(--accent-2, #6366f1));
+}
+
+.summary-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px rgba(15, 23, 42, 0.18);
+}
+
 .summary-card h3 {
-    font-size: 14px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
     color: #64748b;
     margin-bottom: 12px;
 }
 
-/* Card Value */
 .summary-card h2 {
-    font-size: 28px;
+    font-size: 34px;
     color: #1e293b;
     margin-bottom: 8px;
 }
@@ -64,5 +87,10 @@ defineProps({
     .summary-cards {
         grid-template-columns: repeat(2, 1fr);
     }
+}
+
+.summary-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
 }
 </style>
