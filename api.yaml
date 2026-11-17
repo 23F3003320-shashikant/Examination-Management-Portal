@@ -1,0 +1,1997 @@
+openapi: 3.0.3
+info:
+  title: Examination Management Portal (EMP - V2) API
+  version: 2.0.0
+  description: REST API of the EMP Flask backend. JWT Bearer token required except login, register, courses.
+servers:
+- url: http://127.0.0.1:5000
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+paths:
+  /:
+    get:
+      summary: Health check (GET)
+      operationId: home
+      tags:
+      - common
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /register:
+    post:
+      summary: Register a new student (POST)
+      operationId: register
+      tags:
+      - common
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contact_number:
+                  type: string
+                course_id:
+                  type: string
+                email_id:
+                  type: string
+                name:
+                  type: string
+                password:
+                  type: string
+                username:
+                  type: string
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /login:
+    post:
+      summary: Log in and receive a JWT access token (POST)
+      operationId: login
+      tags:
+      - common
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email_id:
+                  type: string
+                password:
+                  type: string
+  /courses:
+    get:
+      summary: List active courses (for registration form) (GET)
+      operationId: public_courses
+      tags:
+      - common
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /me:
+    get:
+      summary: Get the logged-in user's profile (GET)
+      operationId: me
+      tags:
+      - common
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /profile:
+    put:
+      summary: Update own profile (PUT)
+      operationId: profile
+      tags:
+      - common
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contact_number:
+                  type: string
+                name:
+                  type: string
+                password:
+                  type: string
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/dashboard:
+    get:
+      summary: Admin dashboard counts (GET)
+      operationId: admin_dashboard
+      tags:
+      - admin
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/courses:
+    get:
+      summary: Courses (GET)
+      operationId: list_course
+      tags:
+      - admin
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    post:
+      summary: Courses (POST)
+      operationId: create_course
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                course_code:
+                  type: string
+                course_department:
+                  type: string
+                course_name:
+                  type: string
+                description:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/courses/{course_id}:
+    get:
+      summary: A single course (GET)
+      operationId: get_course
+      tags:
+      - admin
+      parameters:
+      - name: course_id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    put:
+      summary: A single course (PUT)
+      operationId: update_course
+      tags:
+      - admin
+      parameters:
+      - name: course_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                course_code:
+                  type: string
+                course_department:
+                  type: string
+                course_name:
+                  type: string
+                description:
+                  type: string
+                status:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    delete:
+      summary: A single course (DELETE)
+      operationId: delete_course
+      tags:
+      - admin
+      parameters:
+      - name: course_id
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/exams:
+    get:
+      summary: Exams (GET)
+      operationId: get_exams
+      tags:
+      - admin
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    post:
+      summary: Exams (POST)
+      operationId: create_exams
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                course_id:
+                  type: string
+                duration:
+                  type: string
+                exam_mode:
+                  type: string
+                exam_name:
+                  type: string
+                exam_type:
+                  type: string
+                max_marks:
+                  type: string
+                slot_booking_end:
+                  type: string
+                slot_booking_start:
+                  type: string
+                slot_created_end:
+                  type: string
+                slot_created_start:
+                  type: string
+                weighted_marks:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/exams/{exam_id}:
+    get:
+      summary: A single exam (GET)
+      operationId: get_exam_details
+      tags:
+      - admin
+      parameters:
+      - name: exam_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    put:
+      summary: A single exam (PUT)
+      operationId: update_exam
+      tags:
+      - admin
+      parameters:
+      - name: exam_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                duration:
+                  type: string
+                exam_mode:
+                  type: string
+                exam_name:
+                  type: string
+                exam_type:
+                  type: string
+                max_marks:
+                  type: string
+                slot_booking_end:
+                  type: string
+                slot_booking_start:
+                  type: string
+                slot_created_end:
+                  type: string
+                slot_created_start:
+                  type: string
+                weighted_marks:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    delete:
+      summary: A single exam (DELETE)
+      operationId: delete_exam
+      tags:
+      - admin
+      parameters:
+      - name: exam_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/exams/{exam_id}/status:
+    put:
+      summary: Move exam to next life-cycle status (PUT)
+      operationId: update_exam_status
+      tags:
+      - admin
+      parameters:
+      - name: exam_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/exams/{exam_id}/rubrics:
+    post:
+      summary: Rubrics of an exam (POST)
+      operationId: create_rubrics
+      tags:
+      - admin
+      parameters:
+      - name: exam_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                criterion_name:
+                  type: string
+                description:
+                  type: string
+                maximum_marks:
+                  type: string
+                weightage:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    get:
+      summary: Rubrics of an exam (GET)
+      operationId: get_rubrics
+      tags:
+      - admin
+      parameters:
+      - name: exam_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/rubrics/{rubric_id}:
+    put:
+      summary: A single rubric (PUT)
+      operationId: update_rubrics
+      tags:
+      - admin
+      parameters:
+      - name: rubric_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                criterion_name:
+                  type: string
+                description:
+                  type: string
+                maximum_marks:
+                  type: string
+                weightage:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    delete:
+      summary: A single rubric (DELETE)
+      operationId: delete_rubrics
+      tags:
+      - admin
+      parameters:
+      - name: rubric_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/examiners:
+    post:
+      summary: Examiners (POST)
+      operationId: create_examiner
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contact_number:
+                  type: string
+                department:
+                  type: string
+                email_id:
+                  type: string
+                name:
+                  type: string
+                password:
+                  type: string
+                username:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    get:
+      summary: Examiners (GET)
+      operationId: get_examiners
+      tags:
+      - admin
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/examiners/{examiner_id}:
+    get:
+      summary: A single examiner (GET)
+      operationId: get_examiner_details
+      tags:
+      - admin
+      parameters:
+      - name: examiner_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    put:
+      summary: A single examiner (PUT)
+      operationId: update_examiner
+      tags:
+      - admin
+      parameters:
+      - name: examiner_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contact_number:
+                  type: string
+                department:
+                  type: string
+                name:
+                  type: string
+                status:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/exams/{exam_id}/examiners:
+    post:
+      summary: Assign an examiner to an exam (POST)
+      operationId: assign_examiner
+      tags:
+      - admin
+      parameters:
+      - name: exam_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                examiner_id:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/exams/{exam_id}/examiners/{examiner_id}:
+    delete:
+      summary: Remove an examiner from an exam (DELETE)
+      operationId: remove_examiner_from_exam
+      tags:
+      - admin
+      parameters:
+      - name: exam_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: examiner_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /examiner/dashboard:
+    get:
+      summary: Examiner dashboard (GET)
+      operationId: examiner_dashboard
+      tags:
+      - examiner
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: examiner.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /examiner/exams:
+    get:
+      summary: Exams assigned to examiner (GET)
+      operationId: examiner_exams
+      tags:
+      - examiner
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: examiner.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /examiner/exams/{exam_id}/rubrics:
+    get:
+      summary: Rubrics of an assigned exam (GET)
+      operationId: examiner_exam_rubrics
+      tags:
+      - examiner
+      parameters:
+      - name: exam_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: examiner.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /examiner/slots:
+    post:
+      summary: Own slots (POST)
+      operationId: examiner_create_slot
+      tags:
+      - examiner
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                center_id:
+                  type: string
+                exam_id:
+                  type: string
+                maximum_students:
+                  type: string
+                meeting_link:
+                  type: string
+                slot_end_time:
+                  type: string
+                slot_start_time:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: examiner.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    get:
+      summary: Own slots (GET)
+      operationId: examiner_get_slots
+      tags:
+      - examiner
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: examiner.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /examiner/slots/{slot_id}:
+    put:
+      summary: A single own slot (PUT)
+      operationId: examiner_update_slot
+      tags:
+      - examiner
+      parameters:
+      - name: slot_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                center_id:
+                  type: string
+                maximum_students:
+                  type: string
+                meeting_link:
+                  type: string
+                slot_end_time:
+                  type: string
+                slot_start_time:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: examiner.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    delete:
+      summary: A single own slot (DELETE)
+      operationId: examiner_delete_slot
+      tags:
+      - examiner
+      parameters:
+      - name: slot_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: examiner.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /examiner/slots/{slot_id}/students:
+    get:
+      summary: Students booked in a slot (GET)
+      operationId: examiner_slot_students
+      tags:
+      - examiner
+      parameters:
+      - name: slot_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: examiner.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /examiner/bookings:
+    get:
+      summary: Bookings of own slots (GET)
+      operationId: examiner_get_bookings
+      tags:
+      - examiner
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: examiner.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /examiner/bookings/{booking_id}/evaluate:
+    post:
+      summary: Evaluate a booked student (POST)
+      operationId: examiner_evaluate_booking
+      tags:
+      - examiner
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                marks:
+                  type: string
+                remarks:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: examiner.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /examiner/evaluations/{evaluation_id}:
+    put:
+      summary: Edit an evaluation (PUT)
+      operationId: examiner_update_evaluation
+      tags:
+      - examiner
+      parameters:
+      - name: evaluation_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                marks:
+                  type: string
+                remarks:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: examiner.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /examiner/slots/{slot_id}/complete:
+    put:
+      summary: Mark slot completed (PUT)
+      operationId: examiner_complete_slot
+      tags:
+      - examiner
+      parameters:
+      - name: slot_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: examiner.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /student/exams:
+    get:
+      summary: Exams of own course (GET)
+      operationId: student_exams
+      tags:
+      - student
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: student.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /student/exams/{exam_id}:
+    get:
+      summary: Exam details (GET)
+      operationId: get_student_exam
+      tags:
+      - student
+      parameters:
+      - name: exam_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: student.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /student/exams/{exam_id}/slots:
+    get:
+      summary: Open slots of an exam (GET)
+      operationId: get_student_slots
+      tags:
+      - student
+      parameters:
+      - name: exam_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: student.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /student/slots:
+    get:
+      summary: All open slots (GET)
+      operationId: get_student_all_slots
+      tags:
+      - student
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: student.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /student/bookings:
+    post:
+      summary: Own bookings (POST)
+      operationId: create_booking
+      tags:
+      - student
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                slot_id:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: student.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    get:
+      summary: Own bookings (GET)
+      operationId: get_student_bookings
+      tags:
+      - student
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: student.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /student/bookings/{booking_id}:
+    delete:
+      summary: A single booking (DELETE)
+      operationId: cancel_booking
+      tags:
+      - student
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: student.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    get:
+      summary: A single booking (GET)
+      operationId: get_student_booking
+      tags:
+      - student
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: student.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /student/results:
+    get:
+      summary: Published results (GET)
+      operationId: get_student_results
+      tags:
+      - student
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: student.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /student/results/{booking_id}:
+    get:
+      summary: Result of one booking (GET)
+      operationId: get_student_result_detail
+      tags:
+      - student
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: student.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /student/export:
+    post:
+      summary: 'Start Celery job: email booking history as CSV (POST)'
+      operationId: student_export
+      tags:
+      - student
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: student.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /student/dashboard:
+    get:
+      summary: Student dashboard (GET)
+      operationId: student_dashboard
+      tags:
+      - student
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: student.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/students:
+    get:
+      summary: Students (GET)
+      operationId: admin_get_students
+      tags:
+      - admin
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/students/{student_id}:
+    get:
+      summary: A single student with history (GET)
+      operationId: admin_get_student
+      tags:
+      - admin
+      parameters:
+      - name: student_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/students/{student_id}/status:
+    put:
+      summary: Activate / deactivate a student (PUT)
+      operationId: admin_update_student_status
+      tags:
+      - admin
+      parameters:
+      - name: student_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/slots:
+    get:
+      summary: All slots (GET)
+      operationId: admin_get_slots
+      tags:
+      - admin
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/slots/{slot_id}/reschedule:
+    put:
+      summary: Reschedule a slot (PUT)
+      operationId: admin_reschedule_slot
+      tags:
+      - admin
+      parameters:
+      - name: slot_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                meeting_link:
+                  type: string
+                slot_end_time:
+                  type: string
+                slot_start_time:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/slots/{slot_id}/examiner:
+    put:
+      summary: Change examiner of a slot (PUT)
+      operationId: admin_change_slot_examiner
+      tags:
+      - admin
+      parameters:
+      - name: slot_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                examiner_id:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/bookings:
+    get:
+      summary: All bookings (GET)
+      operationId: admin_get_bookings
+      tags:
+      - admin
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/bookings/{booking_id}/reschedule:
+    put:
+      summary: Move a booking to another slot (PUT)
+      operationId: admin_reschedule_booking
+      tags:
+      - admin
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                new_slot_id:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/exams/{exam_id}/publish-results:
+    post:
+      summary: Publish results of an exam (POST)
+      operationId: admin_publish_results
+      tags:
+      - admin
+      parameters:
+      - name: exam_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/centers:
+    get:
+      summary: Exam centers (GET)
+      operationId: admin_get_centers
+      tags:
+      - admin
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    post:
+      summary: Exam centers (POST)
+      operationId: admin_create_center
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                address:
+                  type: string
+                capacity:
+                  type: string
+                center_name:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/centers/{center_id}:
+    put:
+      summary: A single exam center (PUT)
+      operationId: admin_update_center
+      tags:
+      - admin
+      parameters:
+      - name: center_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                address:
+                  type: string
+                capacity:
+                  type: string
+                center_name:
+                  type: string
+                status:
+                  type: string
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+    delete:
+      summary: A single exam center (DELETE)
+      operationId: admin_delete_center
+      tags:
+      - admin
+      parameters:
+      - name: center_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /examiner/centers:
+    get:
+      summary: Active exam centers (GET)
+      operationId: examiner_get_centers
+      tags:
+      - examiner
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: examiner.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
+  /admin/reports:
+    get:
+      summary: Admin chart data (cached) (GET)
+      operationId: admin_reports
+      tags:
+      - admin
+      security:
+      - bearerAuth: []
+      description: 'Allowed role: admin.'
+      responses:
+        '200':
+          description: Success
+        '400':
+          description: Invalid input
+        '401':
+          description: Missing/invalid token
+        '403':
+          description: Wrong role
+        '404':
+          description: Not found
+        '409':
+          description: Business rule conflict
