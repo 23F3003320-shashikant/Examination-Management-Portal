@@ -85,15 +85,28 @@ const cancelBooking = async () => {
 }
 
 const exportHistory = async () => {
+    if (rows.value.length === 0) {
+        showMessage('No bookings to export', true)
+        return
+    }
     exporting.value = true
     try {
-        const response = await api.post('/student/export')
-        showMessage(response.data.message)
-    } catch (error) {
-        showMessage(errorMessage(error), true)
+        const response = await api.get('/student/export/download', { responseType: 'blob' })
+        const url = window.URL.createObjectURL(new Blob([response.data], { type: 'text/csv' }))
+        const link = document.createElement('a')
+        link.href = url
+        link.download = `exam_history_${new Date().toISOString().slice(0, 10)}.csv`
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        window.URL.revokeObjectURL(url)
+        showMessage('CSV downloaded. A copy is also being emailed to you.')
+
+        api.post('/student/export').catch(() => {})
+    } catch {
+        showMessage('Could not download CSV, please try again', true)
     }
     exporting.value = false
 }
-
 onMounted(fetchBookings)
 </script>

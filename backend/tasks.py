@@ -180,14 +180,11 @@ def safe_cell(value):
     return value
 
 
-@celery_app.task(ignore_result=True)
-def export_student_history(student_id):
-    student = db.session.get(Student, student_id)
-    if not student:
-        return 'Student not found'
-    bookings = Booking.query.filter_by(student_id=student_id).order_by(Booking.booking_date).all()
+def build_history_csv(student):
+    """Builds the student's booking history CSV. Returns (filename, data, total, published) or None."""
+    bookings = Booking.query.filter_by(student_id=student.student_id).order_by(Booking.booking_date).all()
     if not bookings:
-        return 'No bookings found for the student'
+        return None
 
     buffer = io.StringIO()
     writer = csv.writer(buffer)
@@ -207,7 +204,20 @@ def export_student_history(student_id):
 
     filename = f'exam_history_{student.student_id}_{date.today():%Y%m%d}.csv'
     data = buffer.getvalue().encode('utf-8-sig')
-    html = render_template('export.html', name=student.name, total_bookings=len(bookings),
+    return filename, data, len(bookings), published
+
+
+@celery_app.task(ignore_result=True)
+def export_student_history(student_id):
+    student = db.session.get(Student, student_id)
+    if not student:
+        return 'Student not found'
+    result = build_history_csv(student)
+    if result is None:
+        return 'No bookings found for the student'
+
+    filename, data, total, published = result
+    html = render_template('export.html', name=student.name, total_bookings=total,
                            published_results=published, filename=filename)
     send_email(student.user.email_id, 'Your Exam History (CSV)', html, content='html',
                attachment=(filename, data))

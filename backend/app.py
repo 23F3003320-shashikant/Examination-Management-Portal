@@ -7,7 +7,7 @@ from models.model import (
 )
 from models.seed import seed_data
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, Response
 from flask_cors import CORS
 from flask_caching import Cache
 from sqlalchemy.exc import IntegrityError
@@ -2351,6 +2351,22 @@ def student_export():
         return jsonify({'message': 'export service is not available right now, try again later'}), 503
 
     return jsonify({'message': f'export started, CSV will be emailed to {student.user.email_id}'}), 202
+
+@app.route('/student/export/download', methods=['GET'])
+@jwt_required()
+def student_export_download():
+    student, error = current_student()
+    if error:
+        return error
+
+    from tasks import build_history_csv
+    result = build_history_csv(student)
+    if result is None:
+        return jsonify({'message': 'no bookings to export'}), 404
+
+    filename, data, _, _ = result
+    return Response(data, mimetype='text/csv',
+                    headers={'Content-Disposition': f'attachment; filename="{filename}"'})
 
 @app.route('/student/dashboard', methods=['GET'])
 @jwt_required()
