@@ -1513,28 +1513,34 @@ paths:
           description: Not found
         '409':
           description: Business rule conflict
-  /student/export:
-    post:
-      summary: 'Start Celery job: email booking history as CSV (POST)'
-      operationId: student_export
+   /student/export/download:
+    get:
+      summary: Download booking history as CSV file (GET)
+      operationId: student_export_download
       tags:
       - student
       security:
       - bearerAuth: []
-      description: 'Allowed role: student.'
+      description: 'Allowed role: student. Returns the logged-in student''s booking history as a CSV file (attachment). Marks and remarks are included only for published results.'
       responses:
         '200':
-          description: Success
-        '400':
-          description: Invalid input
+          description: CSV file (text/csv) sent as attachment
+          headers:
+            Content-Disposition:
+              description: attachment; filename="exam_history_<student_id>_<YYYYMMDD>.csv"
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
         '401':
           description: Missing/invalid token
         '403':
           description: Wrong role
         '404':
-          description: Not found
-        '409':
-          description: Business rule conflict
+          description: No bookings to export
   /student/dashboard:
     get:
       summary: Student dashboard (GET)
